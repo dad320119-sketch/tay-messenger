@@ -64,7 +64,7 @@ input,select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid va
 .frozen{pointer-events:none;opacity:.5}
 </style>
 <script>document.write('<scr'+'ipt src="https://jsdelivr.net"></scr'+'ipt>')</script>
-</head>
+<style>.wrap{animation:wIn .22s ease}@keyframes wIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.msg{animation:mPop .18s ease}@keyframes mPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}.item{transition:transform .12s,background .2s}.item:active{transform:scale(.98)}</style></head>
 <body>
 <div id="toast" style="position:fixed;top:-80px;left:50%;transform:translateX(-50%);width:92%;max-width:420px;background:var(--bar);border:1px solid var(--acc);border-radius:14px;padding:10px 14px;z-index:99;transition:top .3s;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openToastChat()">
 <div>💬</div>
