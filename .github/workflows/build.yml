@@ -12,7 +12,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Setup Capacitor & Tay Icon
+      - name: Setup Capacitor & Mic Fix
         run: |
           mkdir web && cp index.html web/
           npm init -y
@@ -30,20 +30,39 @@ jobs:
             img.save(f"android/app/src/main/res/{d}/ic_launcher.png")
             img.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
           ' || true
-          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>/' android/app/src/main/AndroidManifest.xml
-      - name: Set Version & Sign
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>/' android/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/MainActivity.java
+          package com.tayteam.messenger;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onStart() {
+                  super.onStart();
+                  this.bridge.getWebView().setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          request.grant(request.getResources());
+                      }
+                  });
+              }
+          }
+          EOF
+      - name: Set Version & Fixed Sign
         run: |
           VER_CODE=$((10 + ${{ github.run_number }}))
           VER_NAME="1.${{ github.run_number }}"
           sed -i "s/versionCode 1/versionCode $VER_CODE/g" android/app/build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"$VER_NAME\"/g" android/app/build.gradle
-          keytool -genkeypair -v -keystore android/tayteam.keystore -alias tayteam -keyalg RSA -keysize 2048 -validity 10000 -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam,O=TayTeam,C=RU"
-      - name: Build APK
+          cp android/app/debug.keystore android/tayteam.keystore 2>/dev/null || keytool -genkeypair -v -keystore android/tayteam.keystore -alias tayteam -keyalg RSA -keysize 2048 -validity 10000 -startdate "2025/01/01 00:00:00" -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam,O=TayTeam,C=RU"
+      - name: Build & Rename APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$PWD/tayteam.keystore -Pandroid.injected.signing.store.password=tayteam123 -Pandroid.injected.signing.key.alias=tayteam -Pandroid.injected.signing.key.password=tayteam123
+          cp app/build/outputs/apk/release/app-release.apk ../Tay-Messenger-v1.${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Tay-Messenger-v1.${{ github.run_number }}
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: Tay-Messenger-v1.${{ github.run_number }}.apk
