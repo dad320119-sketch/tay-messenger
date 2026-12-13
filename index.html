@@ -235,16 +235,21 @@ window.addEventListener("offline",updateNetworkBanner);
 window.addEventListener("online",updateNetworkBanner);
 
 async function sb(path,method="GET",body=null,prefer=""){
-  if(!navigator.onLine){updateNetworkBanner();return null}
-  let headers={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
+  if(!navigator.onLine){window._sbErr="Устройство оффлайн";updateNetworkBanner();return null}
+  let headers={"apikey":SB_KEY,"Content-Type":"application/json"};
+  if(SB_KEY.startsWith("eyJ"))headers["Authorization"]="Bearer "+SB_KEY;
   if(prefer)headers["Prefer"]=prefer;
   try{
     let opt={method,headers};if(body!==null)opt.body=JSON.stringify(body);
     let r=await fetch(SB_URL+"/rest/v1/"+path,opt);
-    if(!r.ok)return null;
+    if(!r.ok){
+      let et=await r.text();
+      window._sbErr="Код "+r.status+": "+et;
+      return null;
+    }
     let txt=await r.text();
     return txt?JSON.parse(txt):[];
-  }catch(e){return null}
+  }catch(e){window._sbErr="Сеть: "+e.message;return null}
 }
 
 function saveLocalProfile(){
@@ -279,16 +284,16 @@ async function doAuth(){
   if(!lg||!pw)return alert("Введите юзернейм и пароль!");if(aMode===1&&!dp)return alert("Введите ваше Имя!");
   btn.innerText="Загрузка...";
   let sets=await sb("app_settings?id=eq.1");
-  if(!sets){btn.innerText=aMode===1?"Создать аккаунт":"Войти";return alert("Ошибка сети, проверьте интернет")}
+  if(!sets){btn.innerText=aMode===1?"Создать аккаунт":"Войти";return alert("Ошибка: "+(window._sbErr||"нет связи"))}
   if(sets[0]&&checkAppVer(sets[0].min_v))return;
   let users=await sb("app_users?select=*");
-  if(!users){btn.innerText=aMode===1?"Создать аккаунт":"Войти";return alert("Ошибка базы данных")}
+  if(!users){btn.innerText=aMode===1?"Создать аккаунт":"Войти";return alert("Ошибка базы: "+(window._sbErr||""))}
   if(aMode===1){
     if(users.find(x=>x.l===lg)){btn.innerText="Создать аккаунт";return alert("Этот юзернейм занят!")}
     uPw=pw;let sid=genSid(users,lg);
     let nu={l:lg,p:pw,d:dp,av:"",sid:sid,bio:"",priv:{ls:"all",av:"all"},con:[],tay:0,nk:"",onk:[""],neo:0,st:{m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},cl:[],aq:["q1","q2","q3","q4","q5"],qn:0,on:Date.now(),ban:0};
     let ins=await sb("app_users","POST",nu,"return=representation");
-    if(!ins){btn.innerText="Создать аккаунт";return alert("Не удалось создать аккаунт")}
+    if(!ins){btn.innerText="Создать аккаунт";return alert("Ошибка создания: "+(window._sbErr||""))}
     applyUser(nu);
   }else{
     let ex=users.find(x=>x.l===lg);
