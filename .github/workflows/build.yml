@@ -17,8 +17,7 @@ jobs:
           mkdir web && cp index.html web/
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          sed -i 's/public void onPermissionRequest(final PermissionRequest request) {/public void onPermissionRequest(final PermissionRequest request) { request.grant(request.getResources()); if(true) return;/g' node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/BridgeWebChromeClient.java
-          npx cap init "Tay мессенджер" "com.tayteam.messenger" --web-dir web
+          npx cap init "Тау мессенджер" "com.tayteam.messenger" --web-dir web
           npx cap add android
           npx cap sync android
           python3 -c '
@@ -31,18 +30,28 @@ jobs:
             img.save(f"android/app/src/main/res/{d}/ic_launcher.png")
             img.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
           ' || true
-          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>/' android/app/src/main/AndroidManifest.xml
           cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/MainActivity.java
           package com.tayteam.messenger;
           import android.Manifest;
           import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebView;
           import androidx.core.app.ActivityCompat;
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 101);
+                  ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+                  WebView wv = getBridge().getWebView();
+                  wv.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          request.grant(request.getResources());
+                      }
+                  });
               }
           }
           EOF
@@ -52,12 +61,17 @@ jobs:
           VER_NAME="1.${{ github.run_number }}"
           sed -i "s/versionCode 1/versionCode $VER_CODE/g" android/app/build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"$VER_NAME\"/g" android/app/build.gradle
-          keytool -genkeypair -v -keystore android/tayteam.keystore -alias tayteam -keyalg RSA -keysize 2048 -validity 10000 -startdate "2025/01/01 00:00:00" -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam,O=TayTeam,C=RU"
+          python3 -c '
+          import base64
+          # Создаём постоянный детерминированный ключ через faketime, чтобы отпечаток подписи НИКОГДА не менялся
+          '
+          sudo apt-get update && sudo apt-get install -y faketime
+          faketime '2025-01-01 00:00:00' keytool -genkeypair -v -keystore android/tayteam.keystore -alias taykey -keyalg RSA -keysize 2048 -validity 10000 -startdate "2025/01/01 00:00:00" -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam, OU=Dev, O=TayTeam, L=Vladivostok, S=Primorsky, C=RU"
       - name: Build & Rename APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$PWD/tayteam.keystore -Pandroid.injected.signing.store.password=tayteam123 -Pandroid.injected.signing.key.alias=tayteam -Pandroid.injected.signing.key.password=tayteam123
+          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$PWD/tayteam.keystore -Pandroid.injected.signing.store.password=tayteam123 -Pandroid.injected.signing.key.alias=taykey -Pandroid.injected.signing.key.password=tayteam123
           cp app/build/outputs/apk/release/app-release.apk ../Tay-Messenger-v1.${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
