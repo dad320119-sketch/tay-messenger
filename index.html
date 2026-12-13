@@ -62,7 +62,7 @@ input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
 @keyframes sp{to{transform:rotate(360deg)}}
 .frozen{pointer-events:none;opacity:.55}
 </style>
-</head>
+<style>.wrap{animation:wIn .22s ease}@keyframes wIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.msg{animation:mPop .18s ease}@keyframes mPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}.item{transition:transform .12s,background .2s}.item:active{transform:scale(.98)}</style></head>
 <body>
 <div id="toast" style="position:fixed;top:-80px;left:50%;transform:translateX(-50%);width:92%;max-width:420px;background:var(--bar);border:1px solid var(--acc);border-radius:14px;padding:10px 14px;z-index:99;box-shadow:0 8px 25px rgba(0,0,0,.6);transition:top .32s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openToastChat()">
 <div style="font-size:20px">💬</div>
@@ -268,9 +268,9 @@ function applyUser(u,skipSave){
   if(!skipSave)saveLocalProfile();
   document.getElementById("authBox").style.display="none";document.getElementById("appBox").style.display="flex";
   if(qTmr)clearInterval(qTmr);qTmr=setInterval(()=>{if(document.getElementById("tab1").style.display!=="none")renderQuests()},15000);
-  if(bgTm)clearInterval(bgTm);bgTm=setInterval(bgPoll,4000);
-  setInterval(updateNetworkBanner,1000);
-  updTop();swTab(0);
+  if(bgTm)clearInterval(bgTm);bgTm=setInterval(bgPoll,4000);setInterval(fastSrvCheck,1500);
+  setInterval(updateNetworkBanner,300);
+  updTop();setNet("con");setTimeout(()=>{if(netSt==="con")setNet("upd")},550);setTimeout(()=>{if(netSt==="upd")setNet("ok")},1250);swTab(0);
 }
 function updTop(){document.getElementById("tayBal").innerText=tay+" Tay"}
 
@@ -314,6 +314,7 @@ function logout(){
   else{document.getElementById("authBox").style.display="flex"}
 })();
 
+async function fastSrvCheck(){if(!uLg)return;let sets=await sb("app_settings?id=eq.1");if(!sets||!sets[0])return;srvMinVer=Number(sets[0].min_v||1.0);if(checkAppVer(srvMinVer))return;srvOff=!!sets[0].server_off;let rts=Number(sets[0].restart_ts||0);if(rts>lastRestartHandled){lastRestartHandled=rts;localStorage.setItem("tm_last_rst",String(rts));if(!isDev(uLg)){simRestartUntil=Date.now()+12000;if(curChat)loadMsgs(1);else loadChats();}}updateNetworkBanner();}
 async function bgPoll(){
   if(!uLg)return;
   let sets=await sb("app_settings?id=eq.1");
@@ -340,7 +341,7 @@ async function bgPoll(){
   let rms=await sb("app_rooms?select=*");
   if(rms){
     rooms=rms;
-    rooms.forEach(c=>{
+    let _seenP={};rooms.forEach(c=>{if(c.tp==="dm"&&c.pair){if(_seenP[c.pair])return;_seenP[c.pair]=1}
       if(c.tp==="dm"&&!(c.mem||[]).includes(uLg))return;
       if(c.tp==="grp"&&!(c.mem||[]).includes(uLg))return;
       if(c.tp==="chn"&&!c.pub&&c.own!==uLg&&!(c.mem||[]).includes(uLg))return;
@@ -386,7 +387,7 @@ function filterPub(){
 
 function renderChatList(){
   let el=document.getElementById("chatList");if(!el)return;el.innerHTML="";
-  rooms.forEach(c=>{
+  let _seenP={};rooms.forEach(c=>{if(c.tp==="dm"&&c.pair){if(_seenP[c.pair])return;_seenP[c.pair]=1}
     let mem=c.mem||[];
     if(c.tp==="dm"&&!mem.includes(uLg))return;
     if(c.tp==="grp"&&!mem.includes(uLg))return;
@@ -418,7 +419,7 @@ function renderUsers(){
   });
 }
 
-async function startDM(u){
+let _dmLock=0;async function startDM(u){if(_dmLock)return;_dmLock=1;setTimeout(()=>_dmLock=0,1500);
   closeModal("newMod");
   let pair=[uLg,u.l].sort().join("_");
   let ex=rooms.find(x=>x.tp==="dm"&&x.pair===pair);
