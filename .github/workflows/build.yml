@@ -15,6 +15,7 @@ jobs:
       - name: Setup Capacitor & Hardcore Mic Fix
         run: |
           mkdir web && cp index.html web/
+                    sed -i 's/"Authorization":"Bearer "+SB_KEY,//g' index.html && cp index.html web/
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Тау мессенджер" "com.tayteam.messenger" --web-dir web
