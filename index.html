@@ -34,7 +34,7 @@ input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
 .av.lg{width:76px;height:76px;font-size:30px;margin:0 auto 10px}
 .ondot{position:absolute;bottom:1px;right:1px;width:11px;height:11px;border-radius:50%;background:#00e676;border:2px solid var(--card);box-shadow:0 0 6px #00e676}
 .ubadge{background:var(--acc);color:#fff;font-size:11px;font-weight:bold;min-width:20px;height:20px;border-radius:10px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
-.item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bar);margin-bottom:8px;cursor:pointer;animation:fadeIn .2s ease}
+.item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bar);margin-bottom:8px;cursor:pointer;animation:fadeIn .18s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .imeta{flex:1;text-align:left;overflow:hidden}
 .iname{font-weight:bold;font-size:14px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
@@ -46,6 +46,10 @@ input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
 .nk-cyber{background:linear-gradient(90deg,#00e5ff,#d500f9,#ff1744,#00e5ff);background-size:300% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:flow 2.8s linear infinite;font-weight:900}
 .nk-tox{background:linear-gradient(90deg,#00e676,#c6ff00,#00b0ff,#00e676);background-size:300% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:flow 2.6s linear infinite;font-weight:900}
 @keyframes flow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.tdots{display:inline-flex;align-items:center;gap:2px;margin-right:4px}
+.tdots i{width:4px;height:4px;border-radius:50%;background:var(--acc);display:inline-block;animation:tdBounce 1.2s infinite ease-in-out}
+.tdots i:nth-child(2){animation-delay:.2s}.tdots i:nth-child(3){animation-delay:.4s}
+@keyframes tdBounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-3px);opacity:1}}
 </style>
 </head>
 <body>
@@ -53,7 +57,7 @@ input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
 <div style="font-size:20px">💬</div>
 <div style="text-align:left;overflow:hidden;flex:1"><div id="tTitle" style="font-weight:bold;font-size:13px;color:var(--acc)"></div><div id="tBody" style="font-size:12px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></div>
 </div>
-<div class="wrap" id="authBox">
+<div class="wrap" id="authBox" style="display:none">
 <div class="auth">
 <div class="logo">Tay</div>
 <h2 style="margin-bottom:4px">Tay мессенджер</h2>
@@ -157,13 +161,6 @@ input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
 .rrow{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
 .rchip{background:rgba(0,0,0,.25);padding:2px 6px;border-radius:10px;font-size:11px}
 </style>
-<style>
-.tdots{display:inline-flex;align-items:center;gap:2px;margin-right:4px}
-.tdots i{width:4px;height:4px;border-radius:50%;background:var(--acc);display:inline-block;animation:tdBounce 1.2s infinite ease-in-out}
-.tdots i:nth-child(2){animation-delay:.2s}
-.tdots i:nth-child(3){animation-delay:.4s}
-@keyframes tdBounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-3px);opacity:1}}
-</style>
 <script>
 const K="$2a$10$HCiVfHbQ6Xos3ulpcq8UjObbt2UDTEKY04h2AuKpIjnT8TxZ0.Jdm",U="https://"+"api.jsonbin.io"+"/v3/b";
 const NICKS=[{id:"",n:"Обычный ник",p:0,c:""},{id:"nk-rain",n:"Радужный",p:1600,c:"nk-rain"},{id:"nk-gold",n:"Золотой блеск",p:1950,c:"nk-gold"},{id:"nk-cyber",n:"Кибер-перелив",p:2400,c:"nk-cyber"},{id:"nk-tox",n:"Токсик-неон",p:3000,c:"nk-tox"}];
@@ -185,7 +182,7 @@ const QPOOL=[
 {id:"q15",t:"Подкастер",d:"Отправьте 12 голосовых сообщений",r:1400,k:"v",g:12}
 ];
 let aMode=0,uLg="",uPw="",uNm="",uAv="",uSid="",uBio="",uPriv={ls:"all",av:"all"},uCons=[],tay=0,eqNk="",ownNk=[""],ownNeon=0,thm="dark",st={m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},claimed=[],actQ=["q1","q2","q3","q4","q5"],qNext=0;
-let hubId="",dbU={},rooms=[],curChat=null,curBin="",tm=null,bgTm=null,qTmr=null,lastSnap="",repObj=null,cPub=1,rec=null,chunks=[],selMsgIdx=-1,curMsgs=[],toastChat=null,lastTypeSent=0;
+let hubId="",dbU={},rooms=[],curChat=null,curBin="",tm=null,bgTm=null,qTmr=null,lastSnap="",repObj=null,cPub=1,rec=null,chunks=[],selMsgIdx=-1,curMsgs=[],toastChat=null,lastTypeSent=0,lastPing=0,busySend=0,sendQ=[];
 let readMap=JSON.parse(localStorage.getItem("tm_read")||"{}");
 function isDev(l,n){return(l||"").toLowerCase()==="developer"||(n||"").toLowerCase()==="амням"}
 function nkHtml(name,cls,dev){let b=dev?' <span style="background:#7c4dff;color:#fff;font-size:9px;padding:1px 4px;border-radius:4px">DEV</span>':"";return '<span class="'+(cls||"")+'">'+name+'</span>'+b}
@@ -203,76 +200,86 @@ function setCP(){document.getElementById("cp1").className=cPub?"t a":"t";documen
 function beep(){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=660;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.14);o.start();o.stop(c.currentTime+.14)}catch(e){}}
 function showToast(c,title,body){toastChat=c;document.getElementById("tTitle").innerText=title;document.getElementById("tBody").innerText=body;let t=document.getElementById("toast");t.style.top="14px";beep();try{if(navigator.vibrate)navigator.vibrate(40)}catch(e){}setTimeout(()=>{t.style.top="-80px"},3500)}
 function openToastChat(){document.getElementById("toast").style.top="-80px";if(toastChat)openChat(toastChat)}
+async function api(url,opt,tries=3){
+for(let i=0;i<tries;i++){
+try{let r=await fetch(url,opt);if(r.ok)return await r.json()}catch(e){}
+await new Promise(r=>setTimeout(r,600*(i+1)));
+}
+return null;
+}
 async function getHub(){
 if(hubId)return hubId;let s=localStorage.getItem("tm_hub");if(s){hubId=s;return hubId}
-let r=await fetch("https://"+"api.jsonbin.io"+"/v3/c/uncategorized/bins",{headers:{"X-Master-Key":K}}),l=await r.json();
+let l=await api("https://"+"api.jsonbin.io"+"/v3/c/uncategorized/bins",{headers:{"X-Master-Key":K}});
 if(Array.isArray(l)){let f=l.find(x=>x.snippetMeta&&x.snippetMeta.name==="TAY_MSG_HUB");if(f){hubId=f.record;localStorage.setItem("tm_hub",hubId);return hubId}}
-let c=await fetch(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Name":"TAY_MSG_HUB","X-Bin-Private":"false"},body:JSON.stringify({u:{},r:[]})}),j=await c.json();
-hubId=j.metadata.id;localStorage.setItem("tm_hub",hubId);return hubId;
+let j=await api(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Name":"TAY_MSG_HUB","X-Bin-Private":"false"},body:JSON.stringify({u:{},r:[]})});
+if(j){hubId=j.metadata.id;localStorage.setItem("tm_hub",hubId)}return hubId;
 }
 async function ensureOffChan(rec){
-let off=rec.r.find(x=>x.id==="OFF_TAYTEAM");
+if(!rec.r)rec.r=[];let off=rec.r.find(x=>x.id==="OFF_TAYTEAM");
 if(!off){
-let c=await fetch(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[{id:"m0",w:"амням",lg:"developer",nk:"nk-rain",t:"Добро пожаловать в официальный канал TayTeam!",tm:"12:00",r:{}}]})}),j=await c.json();
-rec.r.unshift({id:"OFF_TAYTEAM",b:j.metadata.id,tp:"chn",pub:1,n:"Канал TayTeam 📢",own:"developer",mem:[],cnt:1,last:"Добро пожаловать в официальный канал TayTeam!"});
+let j=await api(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[{id:"m0",w:"амням",lg:"developer",nk:"nk-rain",t:"Добро пожаловать в официальный канал TayTeam!",tm:"12:00",ru:{}}]})});
+if(j)rec.r.unshift({id:"OFF_TAYTEAM",b:j.metadata.id,tp:"chn",pub:1,n:"Канал TayTeam 📢",own:"developer",mem:[],cnt:1,last:"Добро пожаловать в официальный канал TayTeam!"});
 }
 }
-function applyUser(u){
-if(u.ban)return alert("Ваш аккаунт заблокирован разработчиком!");
+function saveLocalProfile(){
+if(!uLg)return;
+let obj={l:uLg,p:uPw,d:uNm,av:uAv,sid:uSid,bio:uBio,priv:uPriv,con:uCons,tay:tay,nk:eqNk,onk:ownNk,neo:ownNeon,st:st,cl:claimed,aq:actQ,qn:qNext};
+localStorage.setItem("tm_prof",JSON.stringify(obj));
+}
+function applyUser(u,skipSave){
+if(u.ban){localStorage.removeItem("tm_prof");document.getElementById("appBox").style.display="none";document.getElementById("authBox").style.display="flex";return alert("Ваш аккаунт заблокирован разработчиком!")}
 uLg=u.l;uNm=u.d;uAv=u.av||"";uSid=u.sid||(isDev(uLg,uNm)?"0001":"1005");uBio=u.bio||"";
 uPriv=Object.assign({ls:"all",av:"all"},u.priv||{});uCons=u.con||[];
 tay=u.tay??0;eqNk=u.nk||"";ownNk=u.onk||[""];ownNeon=u.neo||0;
 st=Object.assign({m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},u.st||{});
 claimed=u.cl||[];actQ=u.aq||["q1","q2","q3","q4","q5"];qNext=u.qn||0;
-localStorage.setItem("tm_sess",JSON.stringify({l:uLg,p:uPw}));
+if(!skipSave)saveLocalProfile();
 document.getElementById("authBox").style.display="none";document.getElementById("appBox").style.display="flex";
 if(qTmr)clearInterval(qTmr);qTmr=setInterval(()=>{if(document.getElementById("tab1").style.display!=="none")renderQuests()},30000);
-if(bgTm)clearInterval(bgTm);bgTm=setInterval(bgPoll,4500);
+if(bgTm)clearInterval(bgTm);bgTm=setInterval(bgPoll,6000);
 updTop();swTab(0);
 }
 function updTop(){document.getElementById("tayBal").innerText=tay+" Tay"}
 async function syncUser(){
-if(!uLg)return;
-try{
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();
+if(!uLg)return;saveLocalProfile();
+let id=await getHub(),j=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});if(!j)return;
 let rec=j.record||{u:{},r:[]};rec.u=rec.u||{};let old=rec.u[uLg]||{};
 if(!uSid)uSid=old.sid||genSid(rec.u,uLg,uNm);
 rec.u[uLg]={l:uLg,p:uPw,d:uNm,av:uAv,sid:uSid,bio:uBio,priv:uPriv,con:uCons,tay:tay,nk:eqNk,onk:ownNk,neo:ownNeon,st:st,cl:claimed,aq:actQ,qn:qNext,on:Date.now(),ban:old.ban||0};
-dbU=rec.u;await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
-}catch(e){}
+dbU=rec.u;await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
 }
 async function doAuth(){
 let btn=document.getElementById("aBtn"),lg=document.getElementById("aUser").value.trim().toLowerCase(),pw=document.getElementById("aPass").value.trim(),dp=document.getElementById("aDisp").value.trim();
 if(!lg||!pw)return alert("Введите юзернейм и пароль!");if(aMode===1&&!dp)return alert("Введите ваше Имя!");
 btn.innerText="Загрузка...";
-try{
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();
+let id=await getHub(),j=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});
+if(!j){btn.innerText=aMode===1?"Создать аккаунт":"Войти";return alert("Ошибка сети, попробуйте ещё раз")}
 let rec=j.record||{u:{},r:[]};rec.u=rec.u||{};rec.r=rec.r||[];await ensureOffChan(rec);
 if(aMode===1){
 if(rec.u[lg]){btn.innerText="Создать аккаунт";return alert("Этот юзернейм занят!")}
 uPw=pw;let sid=genSid(rec.u,lg,dp);
 let nu={l:lg,p:pw,d:dp,av:"",sid:sid,bio:"",priv:{ls:"all",av:"all"},con:[],tay:0,nk:"",onk:[""],neo:0,st:{m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},cl:[],aq:["q1","q2","q3","q4","q5"],qn:0,on:Date.now(),ban:0};
-rec.u[lg]=nu;await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
+rec.u[lg]=nu;await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
 dbU=rec.u;rooms=rec.r;applyUser(nu);
 }else{
 let ex=rec.u[lg];if(!ex||ex.p!==pw){btn.innerText="Войти";return alert("Неверный логин или пароль!")}
-if(!ex.sid){ex.sid=genSid(rec.u,ex.l,ex.d);await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
+if(!ex.sid){ex.sid=genSid(rec.u,ex.l,ex.d);await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
 uPw=pw;dbU=rec.u;rooms=rec.r;applyUser(ex);
 }
-}catch(e){alert("Ошибка сети: "+e.message)}
 btn.innerText=aMode===1?"Создать аккаунт":"Войти";
 }
-function logout(){localStorage.removeItem("tm_sess");uLg="";if(bgTm)clearInterval(bgTm);document.getElementById("appBox").style.display="none";document.getElementById("authBox").style.display="flex"}
-(async function(){
-let s=JSON.parse(localStorage.getItem("tm_sess")||"null");
-if(s&&s.l&&s.p){try{let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json(),rec=j.record||{u:{},r:[]};await ensureOffChan(rec);dbU=rec.u||{};rooms=rec.r||[];let ex=dbU[s.l];if(ex&&ex.p===s.p){uPw=s.p;applyUser(ex)}}catch(e){}}
+function logout(){localStorage.removeItem("tm_prof");uLg="";if(bgTm)clearInterval(bgTm);document.getElementById("appBox").style.display="none";document.getElementById("authBox").style.display="flex"}
+(function(){
+let saved=JSON.parse(localStorage.getItem("tm_prof")||"null");
+if(saved&&saved.l&&saved.p){uPw=saved.p;applyUser(saved,1);bgPoll()}
+else{document.getElementById("authBox").style.display="flex"}
 })();
 async function bgPoll(){
-if(!uLg)return;
-try{
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json(),rec=j.record||{u:{},r:[]};
-dbU=rec.u||{};rooms=rec.r||[];
-if(dbU[uLg]){dbU[uLg].on=Date.now();fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
+if(!uLg||busySend)return;
+let id=await getHub(),j=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}},1);if(!j||!j.record)return;
+let rec=j.record;dbU=rec.u||{};rooms=rec.r||[];
+if(dbU[uLg]&&dbU[uLg].ban){logout();return alert("Ваш аккаунт заблокирован!")}
+if(dbU[uLg]&&Date.now()-lastPing>25000){lastPing=Date.now();dbU[uLg].on=Date.now();api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)},1)}
 rooms.forEach(c=>{
 if(c.tp==="dm"&&!c.mem.includes(uLg))return;
 if(c.tp==="grp"&&!c.mem.includes(uLg))return;
@@ -285,7 +292,6 @@ showToast(c,title,c.last||"Новое сообщение");
 }
 });
 if(!curChat&&document.getElementById("tab0").style.display!=="none")renderChatList();
-}catch(e){}
 }
 function swTab(i){
 [0,1,2,3].forEach(x=>{document.getElementById("tab"+x).style.display=x===i?"block":"none";document.getElementById("nb"+x).className=x===i?"bitem a":"bitem"});
@@ -295,12 +301,10 @@ if(i===0)loadChats();if(i===1)renderQuests();if(i===2)renderShop();if(i===3)rend
 }
 async function loadChats(){
 let el=document.getElementById("tab0");
-el.innerHTML='<input id="pubSearch" placeholder="🔍 Поиск по Нику или ID (#0001)..." oninput="filterPub()"><div id="pubRes"></div><div id="chatList"><div style="color:var(--sub);padding:20px">Загрузка чатов...</div></div>';
-try{
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();
-let rec=j.record||{u:{},r:[]};await ensureOffChan(rec);dbU=rec.u||{};rooms=rec.r||[];
-}catch(e){}
+el.innerHTML='<input id="pubSearch" placeholder="🔍 Поиск по Нику или ID (#0001)..." oninput="filterPub()"><div id="pubRes"></div><div id="chatList"></div>';
 renderChatList();
+let id=await getHub(),j=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});
+if(j&&j.record){let rec=j.record;await ensureOffChan(rec);dbU=rec.u||{};rooms=rec.r||[];renderChatList()}
 }
 function filterPub(){
 let q=(document.getElementById("pubSearch").value||"").trim().toLowerCase().replace("#",""),res=document.getElementById("pubRes");
@@ -309,7 +313,7 @@ res.innerHTML='<div style="font-size:11px;color:var(--acc);text-align:left;margi
 let hits=Object.values(dbU).filter(u=>u.l!==uLg&&!u.ban&&(u.d.toLowerCase().includes(q)||(u.sid||"").includes(q)));
 if(!hits.length){res.innerHTML+='<div style="font-size:12px;color:var(--sub);margin-bottom:8px">Никого не найдено</div>';return}
 hits.forEach(u=>{
-let isOn=canSeeOn(u)&&(Date.now()-(u.on||0)<45000),av=canSeeAv(u)?u.av:"";
+let isOn=canSeeOn(u)&&(Date.now()-(u.on||0)<55000),av=canSeeAv(u)?u.av:"";
 let d=document.createElement("div");d.className="item";d.onclick=()=>startDM(u);
 d.innerHTML=avHtml(u.d,av,"sm",isOn)+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l,u.d))+' <span class="idbadge">#'+(u.sid||"----")+'</span></div><div class="isub">'+(u.bio||"Нажать, чтобы написать в ЛС")+'</div></div>';
 res.appendChild(d);
@@ -324,8 +328,8 @@ if(c.tp==="chn"&&!c.pub&&c.own!==uLg&&!c.mem.includes(uLg))return;
 let title=c.n,sub=c.last||(c.tp==="chn"?"Канал":c.tp==="grp"?"Группа ("+c.mem.length+")":"Личный чат"),av=c.av||"",isOn=0;
 if(c.tp==="dm"){
 let oth=c.mem.find(x=>x!==uLg)||uLg,ou=dbU[oth]||{d:oth,av:""};
-title=ou.d;av=canSeeAv(ou)?ou.av:"";isOn=canSeeOn(ou)&&(Date.now()-(ou.on||0)<45000);
-if(c.typ&&c.typ.l===oth&&Date.now()-c.typ.t<5000)sub='<span style="color:var(--acc)"><span class="tdots"><i></i><i></i><i></i></span>печатает...</span>';
+title=ou.d;av=canSeeAv(ou)?ou.av:"";isOn=canSeeOn(ou)&&(Date.now()-(ou.on||0)<55000);
+if(c.typ&&c.typ.l===oth&&Date.now()-c.typ.t<6000)sub='<span style="color:var(--acc)"><span class="tdots"><i></i><i></i><i></i></span>печатает...</span>';
 else if(!c.last)sub="#"+(ou.sid||"----");
 }
 let unr=Math.max(0,(c.cnt||0)-(readMap[c.id]??(c.cnt||0)));
@@ -340,7 +344,7 @@ let q=(document.getElementById("dmSearch").value||"").trim().toLowerCase().repla
 let list=Object.values(dbU).filter(u=>u.l!==uLg&&!u.ban&&(!q?uCons.includes(u.l):(u.d.toLowerCase().includes(q)||(u.sid||"").includes(q))));
 if(!list.length){el.innerHTML='<div style="font-size:12px;color:var(--sub);padding:10px">'+(q?"Никого не найдено":"Контактов пока нет. Введите Ник или ID выше")+'</div>';return}
 list.forEach(u=>{
-let isOn=canSeeOn(u)&&(Date.now()-(u.on||0)<45000),av=canSeeAv(u)?u.av:"";
+let isOn=canSeeOn(u)&&(Date.now()-(u.on||0)<55000),av=canSeeAv(u)?u.av:"";
 let d=document.createElement("div");d.className="item";d.onclick=()=>startDM(u);
 d.innerHTML=avHtml(u.d,av,"sm",isOn)+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l,u.d))+' <span class="idbadge">#'+(u.sid||"----")+'</span></div><div class="isub">'+(uCons.includes(u.l)?"В контактах":"Написать в ЛС")+'</div></div>';
 el.appendChild(d);
@@ -350,25 +354,25 @@ async function startDM(u){
 closeModal("newMod");let pair=[uLg,u.l].sort().join("_");
 let ex=rooms.find(x=>x.tp==="dm"&&x.pair===pair);if(ex)return openChat(ex);
 st.d=(st.d||0)+1;syncUser();
-let c=await fetch(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[]})}),j=await c.json();
+let j=await api(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[]})});if(!j)return;
 let nr={id:"DM_"+Date.now(),b:j.metadata.id,tp:"dm",pair:pair,pub:0,n:u.d,own:uLg,mem:[uLg,u.l],cnt:0,last:""};
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record||{u:{},r:[]};
-rec.r.unshift(nr);await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
+let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});if(!hj)return;
+let rec=hj.record||{u:{},r:[]};rec.r.unshift(nr);await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
 rooms=rec.r;openChat(nr);
 }
 async function mkRoom(tp,pub){
 let inp=document.getElementById(tp==="grp"?"gName":"cTitle"),nm=inp.value.trim();if(!nm)return alert("Введите название!");
 inp.value="";closeModal("newMod");st.g=(st.g||0)+1;syncUser();
-let c=await fetch(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[]})}),j=await c.json();
+let j=await api(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[]})});if(!j)return;
 let nr={id:(tp==="grp"?"GRP_":"CHN_")+Date.now(),b:j.metadata.id,tp:tp,pub:pub,n:nm,own:uLg,mem:[uLg],cnt:0,last:""};
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record||{u:{},r:[]};
-rec.r.unshift(nr);await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
+let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});if(!hj)return;
+let rec=hj.record||{u:{},r:[]};rec.r.unshift(nr);await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
 rooms=rec.r;openChat(nr);
 }
 async function joinPriv(){
 let code=document.getElementById("jCode").value.trim();if(!code)return;
 let f=rooms.find(x=>x.id===code||x.b===code);if(!f)return alert("Канал не найден!");
-if(!f.mem.includes(uLg)){f.mem.push(uLg);let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record;rec.r=rooms;await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
+if(!f.mem.includes(uLg)){f.mem.push(uLg);let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});if(hj){hj.record.r=rooms;await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(hj.record)})}}
 closeModal("newMod");openChat(f);
 }
 function checkGenQuests(){
@@ -415,14 +419,29 @@ function updChatHead(){
 if(!curChat)return;let c=curChat,title=c.n,av=c.av||"",sub=c.tp==="chn"?"Канал":c.tp==="grp"?"Группа ("+c.mem.length+")":"ЛС",isOn=0;
 if(c.tp==="dm"){
 let oth=c.mem.find(x=>x!==uLg)||uLg,ou=dbU[oth]||{d:oth,av:""};
-title=ou.d;av=canSeeAv(ou)?ou.av:"";isOn=canSeeOn(ou)&&(Date.now()-(ou.on||0)<45000);
-if(c.typ&&c.typ.l===oth&&Date.now()-c.typ.t<5000)sub='<span style="color:var(--acc)"><span class="tdots"><i></i><i></i><i></i></span>печатает...</span>';
+title=ou.d;av=canSeeAv(ou)?ou.av:"";isOn=canSeeOn(ou)&&(Date.now()-(ou.on||0)<55000);
+if(c.typ&&c.typ.l===oth&&Date.now()-c.typ.t<6000)sub='<span style="color:var(--acc)"><span class="tdots"><i></i><i></i><i></i></span>печатает...</span>';
 else sub=canSeeOn(ou)?(isOn?"в сети":"был(а) недавно"):"был(а) недавно";
-}else if(c.typ&&c.typ.l!==uLg&&Date.now()-c.typ.t<5000){
+}else if(c.typ&&c.typ.l!==uLg&&Date.now()-c.typ.t<6000){
 sub='<span style="color:var(--acc)"><span class="tdots"><i></i><i></i><i></i></span>'+c.typ.n+' печатает...</span>';
 }
 document.getElementById("cAv").innerHTML=avHtml(title,av,"sm",isOn);
 document.getElementById("cName").innerText=title;document.getElementById("cSub").innerHTML=sub;
+}
+function drawFeed(msgs){
+let el=document.getElementById("feed");el.innerHTML="";
+msgs.forEach((m,idx)=>{
+let isMe=m.lg===uLg,d=document.createElement("div");d.className="mitem"+(isMe?" me":"");
+if(!m.pend)d.onclick=()=>openMsgMenu(idx);
+let qH=m.q?'<div class="qbar"><b>'+m.q.w+'</b>: '+m.q.t+'</div>':"";
+let fH=m.fwd?'<div style="font-size:10px;color:var(--acc);margin-bottom:2px">↪ Переслано от '+m.fwd+'</div>':"";
+let bodyH=m.img?'<img src="'+m.img+'" style="max-width:210px;border-radius:8px;margin-top:4px">':m.aud?'<audio controls src="'+m.aud+'" onclick="event.stopPropagation()" style="width:210px;height:34px;margin-top:4px"></audio>':'<div>'+m.t+'</div>';
+let rHtml="";
+if(m.ru){let cnts={};Object.values(m.ru).forEach(ic=>{if(ic)cnts[ic]=(cnts[ic]||0)+1});for(let k in cnts)rHtml+='<span class="rchip">'+k+' '+cnts[k]+'</span>'}
+d.innerHTML='<div class="mtop">'+nkHtml(m.w,m.nk,isDev(m.lg,m.w))+'</div>'+fH+qH+bodyH+'<div class="rrow">'+rHtml+'</div><div class="mbot"><span>'+(m.pend?"⏳":(m.tm||""))+'</span></div>';
+el.appendChild(d);
+});
+el.scrollTop=el.scrollHeight;
 }
 function openChat(c){
 curChat=c;curBin=c.b;lastSnap="";repObj=null;clearRep();
@@ -432,48 +451,31 @@ updChatHead();
 let canWrite=(c.tp!=="chn"||c.own===uLg||isDev(uLg,uNm));
 document.getElementById("inpBar").style.display=canWrite?"flex":"none";
 document.getElementById("roBar").style.display=canWrite?"none":"block";
-pullMsgs();if(tm)clearInterval(tm);tm=setInterval(pullMsgs,2000);
+pullMsgs();if(tm)clearInterval(tm);tm=setInterval(pullMsgs,3000);
 }
 function closeChat(){if(tm)clearInterval(tm);curChat=null;document.getElementById("chatBox").style.display="none";document.getElementById("appBox").style.display="flex";loadChats()}
 function setRep(w,t){repObj={w:w,t:t};document.getElementById("repBar").style.display="flex";document.getElementById("repTxt").innerText="Ответ "+w+": "+t.slice(0,30)}
 function clearRep(){repObj=null;document.getElementById("repBar").style.display="none"}
 async function onType(){
-if(!curChat||Date.now()-lastTypeSent<3500)return;lastTypeSent=Date.now();
-try{let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record;let f=rec.r.find(x=>x.id===curChat.id);if(f){f.typ={l:uLg,n:uNm,t:Date.now()};await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}}catch(e){}
+if(!curChat||busySend||Date.now()-lastTypeSent<4500)return;lastTypeSent=Date.now();
+let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}},1);if(!hj||!hj.record)return;
+let f=hj.record.r.find(x=>x.id===curChat.id);if(f){f.typ={l:uLg,n:uNm,t:Date.now()};api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(hj.record)},1)}
 }
 async function pullMsgs(){
-if(!curBin||!curChat)return;
-try{
-let hid=await getHub(),hr=await fetch(U+"/"+hid+"/latest",{headers:{"X-Master-Key":K}}),hj=await hr.json();
-if(hj.record){dbU=hj.record.u||dbU;rooms=hj.record.r||rooms;let fc=rooms.find(x=>x.id===curChat.id);if(fc){curChat=fc;readMap[fc.id]=fc.cnt||0;localStorage.setItem("tm_read",JSON.stringify(readMap));updChatHead()}}
-let r=await fetch(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();if(!r.ok)return;
-let msgs=(j.record&&j.record.m)||[],snap=JSON.stringify(msgs);
-if(snap===lastSnap)return;lastSnap=snap;curMsgs=msgs;
-let el=document.getElementById("feed");el.innerHTML="";
-msgs.forEach((m,idx)=>{
-let isMe=m.lg===uLg,d=document.createElement("div");d.className="mitem"+(isMe?" me":"");
-d.onclick=()=>openMsgMenu(idx);
-let qH=m.q?'<div class="qbar"><b>'+m.q.w+'</b>: '+m.q.t+'</div>':"";
-let fH=m.fwd?'<div style="font-size:10px;color:var(--acc);margin-bottom:2px">↪ Переслано от '+m.fwd+'</div>':"";
-let bodyH=m.img?'<img src="'+m.img+'" style="max-width:210px;border-radius:8px;margin-top:4px">':m.aud?'<audio controls src="'+m.aud+'" onclick="event.stopPropagation()" style="width:210px;height:34px;margin-top:4px"></audio>':'<div>'+m.t+'</div>';
-let rHtml="";
-if(m.ru){let cnts={};Object.values(m.ru).forEach(ic=>{if(ic)cnts[ic]=(cnts[ic]||0)+1});for(let k in cnts)rHtml+='<span class="rchip">'+k+' '+cnts[k]+'</span>'}
-d.innerHTML='<div class="mtop">'+nkHtml(m.w,m.nk,isDev(m.lg,m.w))+'</div>'+fH+qH+bodyH+'<div class="rrow">'+rHtml+'</div><div class="mbot"><span>'+(m.tm||"")+'</span></div>';
-el.appendChild(d);
-});
-el.scrollTop=el.scrollHeight;
-}catch(e){}
+if(!curBin||!curChat||busySend)return;
+let hid=await getHub(),hj=await api(U+"/"+hid+"/latest",{headers:{"X-Master-Key":K}},1);
+if(hj&&hj.record){dbU=hj.record.u||dbU;rooms=hj.record.r||rooms;let fc=rooms.find(x=>x.id===curChat.id);if(fc){curChat=fc;readMap[fc.id]=fc.cnt||0;localStorage.setItem("tm_read",JSON.stringify(readMap));updChatHead()}}
+let j=await api(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}},1);if(!j||!j.record)return;
+let msgs=j.record.m||[],snap=JSON.stringify(msgs);
+if(snap===lastSnap)return;lastSnap=snap;curMsgs=msgs;drawFeed(msgs);
 }
-function openMsgMenu(idx){
-selMsgIdx=idx;let m=curMsgs[idx];if(!m)return;
-document.getElementById("actDelBtn").style.display=(m.lg===uLg||isDev(uLg,uNm))?"block":"none";
-document.getElementById("msgMod").style.display="flex";
-}
+function openMsgMenu(idx){selMsgIdx=idx;let m=curMsgs[idx];if(!m)return;document.getElementById("actDelBtn").style.display=(m.lg===uLg||isDev(uLg,uNm))?"block":"none";document.getElementById("msgMod").style.display="flex"}
 function closeMsgMenu(){document.getElementById("msgMod").style.display="none"}
 async function pickReact(ico){
-closeMsgMenu();if(selMsgIdx<0)return;
-let r=await fetch(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json(),msgs=(j.record&&j.record.m)||[];
-let m=msgs[selMsgIdx];if(m){m.ru=m.ru||{};m.ru[uLg]=(m.ru[uLg]===ico?"":ico);st.r=(st.r||0)+1;syncUser();await fetch(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});pullMsgs()}
+closeMsgMenu();if(selMsgIdx<0)return;busySend=1;
+let j=await api(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}});
+if(j&&j.record){let msgs=j.record.m||[],m=msgs[selMsgIdx];if(m){m.ru=m.ru||{};m.ru[uLg]=(m.ru[uLg]===ico?"":ico);st.r=(st.r||0)+1;await api(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})})}}
+busySend=0;syncUser();pullMsgs();
 }
 function actReply(){closeMsgMenu();let m=curMsgs[selMsgIdx];if(m)setRep(m.w,m.t||"Медиа")}
 function actCopy(){closeMsgMenu();let m=curMsgs[selMsgIdx];if(m&&m.t){try{navigator.clipboard.writeText(m.t)}catch(e){}alert("Скопировано!")}}
@@ -489,31 +491,43 @@ d.innerHTML='<div class="imeta"><div class="iname">'+title+'</div></div>';el.app
 openModal("fwdMod");
 }
 async function doFwd(targetC){
-closeModal("fwdMod");let m=curMsgs[selMsgIdx];if(!m)return;
-let r=await fetch(U+"/"+targetC.b+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json(),msgs=(j.record&&j.record.m)||[];
-let copy={id:"m"+Date.now(),w:uNm,lg:uLg,nk:eqNk,tm:new Date().toTimeString().slice(0,5),ru:{},fwd:m.w};
+closeModal("fwdMod");let m=curMsgs[selMsgIdx];if(!m)return;busySend=1;
+let j=await api(U+"/"+targetC.b+"/latest",{headers:{"X-Master-Key":K}});
+if(j&&j.record){
+let msgs=j.record.m||[],copy={id:"m"+Date.now(),w:uNm,lg:uLg,nk:eqNk,tm:new Date().toTimeString().slice(0,5),ru:{},fwd:m.w};
 if(m.t)copy.t=m.t;if(m.img)copy.img=m.img;if(m.aud)copy.aud=m.aud;
 msgs.push(copy);if(msgs.length>55)msgs.shift();
-await fetch(U+"/"+targetC.b,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});
-let id=await getHub(),hr=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await hr.json(),rec=hj.record;
-let fc=rec.r.find(x=>x.id===targetC.id);if(fc){fc.cnt=(fc.cnt||0)+1;fc.last="↪ "+(m.t||"Медиа");fc.lw=uLg;await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
-alert("Переслано!");
+await api(U+"/"+targetC.b,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});
+let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});
+if(hj&&hj.record){let fc=hj.record.r.find(x=>x.id===targetC.id);if(fc){fc.cnt=(fc.cnt||0)+1;fc.last="↪ "+(m.t||"Медиа");fc.lw=uLg;await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(hj.record)})}}
+}
+busySend=0;alert("Переслано!");
 }
 async function actDel(){
-closeMsgMenu();if(selMsgIdx<0)return;
-let r=await fetch(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json(),msgs=(j.record&&j.record.m)||[];
-msgs.splice(selMsgIdx,1);await fetch(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});pullMsgs();
+closeMsgMenu();if(selMsgIdx<0)return;busySend=1;
+let j=await api(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}});
+if(j&&j.record){let msgs=j.record.m||[];msgs.splice(selMsgIdx,1);await api(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})})}
+busySend=0;pullMsgs();
 }
-async function pushMsg(obj){
+function pushMsg(obj){
 if(!curBin||!curChat)return;
-let r=await fetch(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();
-let msgs=(j.record&&j.record.m)||[];
 obj.id="m"+Date.now();obj.w=uNm;obj.lg=uLg;obj.nk=eqNk;obj.tm=new Date().toTimeString().slice(0,5);obj.ru={};if(repObj){obj.q=repObj;st.q=(st.q||0)+1}
-msgs.push(obj);if(msgs.length>55)msgs.shift();clearRep();syncUser();
-await fetch(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});
-let id=await getHub(),hr=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await hr.json(),rec=hj.record;
-let fc=rec.r.find(x=>x.id===curChat.id);if(fc){fc.cnt=(fc.cnt||0)+1;fc.last=obj.t||(obj.img?"🖼 Фото":"🎤 Голосовое");fc.lw=uLg;fc.typ=null;readMap[fc.id]=fc.cnt;localStorage.setItem("tm_read",JSON.stringify(readMap));await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
-pullMsgs();
+clearRep();sendQ.push({bin:curBin,cid:curChat.id,msg:obj});
+drawFeed([...curMsgs,Object.assign({pend:1},obj)]);flushQueue();
+}
+async function flushQueue(){
+if(busySend||!sendQ.length)return;busySend=1;
+while(sendQ.length){
+let item=sendQ[0],j=await api(U+"/"+item.bin+"/latest",{headers:{"X-Master-Key":K}});
+if(!j||!j.record)break;
+let msgs=j.record.m||[];msgs.push(item.msg);if(msgs.length>55)msgs.shift();
+let ok=await api(U+"/"+item.bin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});
+if(!ok)break;
+sendQ.shift();if(item.bin===curBin){curMsgs=msgs;lastSnap=JSON.stringify(msgs)}
+let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});
+if(hj&&hj.record){let fc=hj.record.r.find(x=>x.id===item.cid);if(fc){fc.cnt=(fc.cnt||0)+1;fc.last=item.msg.t||(item.msg.img?"🖼 Фото":"🎤 Голосовое");fc.lw=uLg;fc.typ=null;readMap[fc.id]=fc.cnt;localStorage.setItem("tm_read",JSON.stringify(readMap));await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(hj.record)})}}
+}
+busySend=0;syncUser();if(curBin)drawFeed(curMsgs);
 }
 function sendTxt(){let inp=document.getElementById("mInp"),t=inp.value.trim();if(!t)return;inp.value="";st.m=(st.m||0)+1;pushMsg({t:t})}
 function sendImg(e){
@@ -525,11 +539,12 @@ let btn=document.getElementById("micBtn");
 if(rec&&rec.state==="recording"){rec.stop();btn.style.color="#00e5ff";return}
 try{
 let stream=await navigator.mediaDevices.getUserMedia({audio:true});
-rec=new MediaRecorder(stream);chunks=[];
-rec.ondataavailable=e=>chunks.push(e.data);
-rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());let blob=new Blob(chunks,{type:"audio/webm"}),rd=new FileReader();rd.onload=()=>{st.v=(st.v||0)+1;st.m=(st.m||0)+1;pushMsg({aud:rd.result})};rd.readAsDataURL(blob)};
+let mime=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":(MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"");
+rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);chunks=[];
+rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
+rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());let blob=new Blob(chunks,{type:mime||"audio/webm"}),rd=new FileReader();rd.onload=()=>{st.v=(st.v||0)+1;st.m=(st.m||0)+1;pushMsg({aud:rd.result})};rd.readAsDataURL(blob)};
 rec.start();btn.style.color="#ff5252";setTimeout(()=>{if(rec&&rec.state==="recording")rec.stop()},8000);
-}catch(e){alert("Разрешите доступ к микрофону!")}
+}catch(e){alert("Разрешите доступ к микрофону в настройках Android!")}
 }
 function openChatInfo(){
 if(!curChat)return;openModal("infoMod");let b=document.getElementById("infoBody");
@@ -547,15 +562,14 @@ b.innerHTML='<h3>'+curChat.n+'</h3>'+link+ren+lv;
 function togContact(lg){if(uCons.includes(lg))uCons=uCons.filter(x=>x!==lg);else uCons.push(lg);syncUser();openChatInfo()}
 async function renChat(){
 let v=document.getElementById("rnInp").value.trim();if(!v)return;curChat.n=v;document.getElementById("cName").innerText=v;
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record;
-let f=rec.r.find(x=>x.id===curChat.id);if(f)f.n=v;
-await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});closeModal("infoMod");
+let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});
+if(hj&&hj.record){let f=hj.record.r.find(x=>x.id===curChat.id);if(f)f.n=v;await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(hj.record)})}
+closeModal("infoMod");
 }
 async function leaveChat(){
-let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record;
-let f=rec.r.find(x=>x.id===curChat.id);if(f)f.mem=f.mem.filter(x=>x!==uLg);
-await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
-rooms=rec.r;closeModal("infoMod");closeChat();
+let id=await getHub(),hj=await api(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}});
+if(hj&&hj.record){let f=hj.record.r.find(x=>x.id===curChat.id);if(f)f.mem=f.mem.filter(x=>x!==uLg);await api(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(hj.record)});rooms=hj.record.r}
+closeModal("infoMod");closeChat();
 }
 </script>
 </body>
