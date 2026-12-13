@@ -1,5 +1,7 @@
 name: Build Tay Messenger APK
 on: [workflow_dispatch, push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,10 +14,31 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Setup Capacitor & Hardcore Mic Fix
+      - name: Setup Capacitor & Auto-Fix Web+APK
         run: |
-          mkdir web && cp index.html web/
-                    sed -i 's/"Authorization":"Bearer "+SB_KEY,//g' index.html && cp index.html web/
+          if grep -q "fastSrvCheck" index.html; then
+            mkdir -p web && cp index.html web/
+          else
+            mkdir -p web
+            python3 -c '
+          s = open("index.html").read()
+          s = s.replace("\"Authorization\":\"Bearer \"+SB_KEY,", "")
+          s = s.replace("Ошибка сети, проверьте интернет", "Ошибка: \"+(window._sbErr||\"нет связи\")+\"")
+          s = s.replace("async function startDM(u){", "let _dmLock=0;async function startDM(u){if(_dmLock)return;_dmLock=1;setTimeout(()=>_dmLock=0,1500);")
+          s = s.replace("rooms.forEach(c=>{", "let _seenP={};rooms.forEach(c=>{if(c.tp===\"dm\"&&c.pair){if(_seenP[c.pair])return;_seenP[c.pair]=1}")
+          s = s.replace("updTop();swTab(0);", "updTop();setNet(\"con\");setTimeout(()=>{if(netSt===\"con\")setNet(\"upd\")},550);setTimeout(()=>{if(netSt===\"upd\")setNet(\"ok\")},1250);swTab(0);")
+          s = s.replace("bgTm=setInterval(bgPoll,4000);", "bgTm=setInterval(bgPoll,4000);setInterval(fastSrvCheck,1500);")
+          s = s.replace("setInterval(updateNetworkBanner,1000);", "setInterval(updateNetworkBanner,300);")
+          fast_fn = "async function fastSrvCheck(){if(!uLg)return;let sets=await sb(\"app_settings?id=eq.1\");if(!sets||!sets[0])return;srvMinVer=Number(sets[0].min_v||1.0);if(checkAppVer(srvMinVer))return;srvOff=!!sets[0].server_off;let rts=Number(sets[0].restart_ts||0);if(rts>lastRestartHandled){lastRestartHandled=rts;localStorage.setItem(\"tm_last_rst\",String(rts));if(!isDev(uLg)){simRestartUntil=Date.now()+12000;if(curChat)loadMsgs(1);else loadChats();}}updateNetworkBanner();}\n"
+          s = s.replace("async function bgPoll(){", fast_fn + "async function bgPoll(){")
+          anim = "<style>.wrap{animation:wIn .22s ease}@keyframes wIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.msg{animation:mPop .18s ease}@keyframes mPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}.item{transition:transform .12s,background .2s}.item:active{transform:scale(.98)}</style></head>"
+          s = s.replace("</head>", anim)
+          open("index.html", "w").write(s)
+          open("web/index.html", "w").write(s)
+          '
+            git config user.name "TayBot" && git config user.email "bot@tayteam.ru"
+            git add index.html && git commit -m "Auto-update web index.html" && git push
+          fi
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Тау мессенджер" "com.tayteam.messenger" --web-dir web
@@ -56,12 +79,12 @@ jobs:
               }
           }
           EOF
-      - name: Set Version & Fixed Sign
+      - name: Set Version
         run: |
           VER_CODE=$((10 + ${{ github.run_number }}))
           VER_NAME="1.${{ github.run_number }}"
-                    sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $VER_CODE/g" android/app/build.gradle
-                    sed -i "s/versionName \"1.0\"/versionName \"$VER_NAME\"/g" android/app/build.gradle
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $VER_CODE/g" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"$VER_NAME\"/g" android/app/build.gradle
       - uses: actions/cache@v4
         with:
           path: android/tayteam.keystore
@@ -72,7 +95,6 @@ jobs:
             keytool -genkeypair -v -keystore android/tayteam.keystore -alias taykey -keyalg RSA -keysize 2048 -validity 10000 -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam, OU=Dev, O=TayTeam, L=Vladivostok, S=Primorsky, C=RU"
           fi
       - name: Build & Rename APK
-
         run: |
           cd android
           chmod +x gradlew
