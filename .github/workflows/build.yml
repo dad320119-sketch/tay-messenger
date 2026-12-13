@@ -60,15 +60,18 @@ jobs:
         run: |
           VER_CODE=$((10 + ${{ github.run_number }}))
           VER_NAME="1.${{ github.run_number }}"
-          sed -i "s/versionCode 1/versionCode $VER_CODE/g" android/app/build.gradle
-          sed -i "s/versionName \"1.0\"/versionName \"$VER_NAME\"/g" android/app/build.gradle
-          python3 -c '
-          import base64
-          # Создаём постоянный детерминированный ключ через faketime, чтобы отпечаток подписи НИКОГДА не менялся
-          '
-          sudo apt-get update && sudo apt-get install -y faketime
-          faketime '2025-01-01 00:00:00' keytool -genkeypair -v -keystore android/tayteam.keystore -alias taykey -keyalg RSA -keysize 2048 -validity 10000 -startdate "2025/01/01 00:00:00" -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam, OU=Dev, O=TayTeam, L=Vladivostok, S=Primorsky, C=RU"
+                    sed -i "s/versionName \"1.0\"/versionName \"$VER_NAME\"/g" android/app/build.gradle
+      - uses: actions/cache@v4
+        with:
+          path: android/tayteam.keystore
+          key: tayteam-permanent-keystore-v1
+      - name: Generate Keystore if missing
+        run: |
+          if [ ! -f android/tayteam.keystore ]; then
+            keytool -genkeypair -v -keystore android/tayteam.keystore -alias taykey -keyalg RSA -keysize 2048 -validity 10000 -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam, OU=Dev, O=TayTeam, L=Vladivostok, S=Primorsky, C=RU"
+          fi
       - name: Build & Rename APK
+
         run: |
           cd android
           chmod +x gradlew
