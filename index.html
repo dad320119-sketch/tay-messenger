@@ -9,8 +9,8 @@
 body.light{--bg:#efeae2;--card:#ffffff;--bar:#f0f2f5;--in:#ffffff;--txt:#111b21;--sub:#54656f;--acc:#00a884;--me:#d9fdd3;--oth:#ffffff;--brd:#d1d7db}
 body.neon{--bg:#070712;--card:#0f0f24;--bar:#161636;--in:#1e1e48;--txt:#f0f4ff;--sub:#8c9eff;--acc:#00e5ff;--me:#311b92;--oth:#1a1a3e;--brd:#3d5afe}
 *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--txt);display:flex;justify-content:center;align-items:center;height:100vh;overflow:hidden;transition:background .25s,color .25s}
-.wrap{width:100%;max-width:460px;height:100vh;background:var(--card);display:flex;flex-direction:column;position:relative;overflow:hidden}
+body{background:var(--bg);color:var(--txt);display:flex;justify-content:center;align-items:center;height:100dvh;overflow:hidden;transition:background .25s,color .25s}
+.wrap{width:100%;max-width:460px;height:100dvh;background:var(--card);display:flex;flex-direction:column;position:relative;overflow:hidden}
 .auth{padding:24px 18px;display:flex;flex-direction:column;justify-content:center;height:100%;text-align:center}
 .logo{width:72px;height:72px;border-radius:22px;background:linear-gradient(135deg,#00e5ff,#00a884);color:#000;font-weight:900;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 8px 24px rgba(0,229,255,.3)}
 input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--brd);background:var(--in);color:var(--txt);font-size:14px;margin-bottom:10px;outline:none}
@@ -34,8 +34,10 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--b
 .item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bar);margin-bottom:8px;cursor:pointer;animation:fadeIn .2s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .imeta{flex:1;text-align:left;overflow:hidden}
-.iname{font-weight:bold;font-size:14px;display:flex;align-items:center;gap:5px}
+.iname{font-weight:bold;font-size:14px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .isub{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.idbadge{background:rgba(255,213,79,.15);color:#ffd54f;padding:2px 6px;border-radius:6px;font-size:11px;font-weight:bold}
+.qtmr{background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.3);color:#00e5ff;padding:8px 12px;border-radius:11px;font-size:12px;font-weight:bold;margin-bottom:10px;text-align:center}
 .nk-rain{background:linear-gradient(90deg,#ff5252,#ffd740,#00e676,#00e5ff,#d500f9,#ff5252);background-size:300% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:flow 3s linear infinite;font-weight:900}
 .nk-gold{background:linear-gradient(90deg,#ff6f00,#ffe57f,#fff,#ffd740,#ff6f00);background-size:300% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:flow 2.5s linear infinite;font-weight:900}
 .nk-cyber{background:linear-gradient(90deg,#00e5ff,#d500f9,#ff1744,#00e5ff);background-size:300% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:flow 2.8s linear infinite;font-weight:900}
@@ -50,8 +52,8 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--b
 <h2 style="margin-bottom:4px">Tay мессенджер</h2>
 <div style="font-size:12px;color:var(--sub);margin-bottom:14px">Быстрое общение сообщества TayTeam</div>
 <div class="r"><button class="t a" id="at0" onclick="setAT(0)">Вход</button><button class="t" id="at1" onclick="setAT(1)">Регистрация</button></div>
-<input id="aDisp" placeholder="Имя (видно всем)" maxlength="18" style="display:none">
-<input id="aUser" placeholder="Юзернейм (для входа)" maxlength="18">
+<input id="aDisp" placeholder="Имя / Ник (видно всем)" maxlength="18" style="display:none">
+<input id="aUser" placeholder="Юзернейм (только для входа)" maxlength="18">
 <input id="aPass" type="password" placeholder="Пароль" maxlength="24">
 <button class="btn" id="aBtn" onclick="doAuth()">Войти</button>
 </div>
@@ -96,7 +98,7 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--b
 <div style="background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:16px;width:100%;max-width:380px">
 <div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Новое общение</b><button style="background:none;border:none;color:var(--txt);font-size:18px" onclick="closeModal('newMod')">✖</button></div>
 <div class="r"><button class="t a" id="nt0" onclick="setNT(0)">Личное (ЛС)</button><button class="t" id="nt1" onclick="setNT(1)">Группа</button><button class="t" id="nt2" onclick="setNT(2)">Канал</button></div>
-<div id="nP0"><input id="dmSearch" placeholder="Введите ник или юзернейм..." oninput="renderUsers()"><div id="uList" style="max-height:200px;overflow-y:auto"></div></div>
+<div id="nP0"><input id="dmSearch" placeholder="Введите Ник или ID (#0001)..." oninput="renderUsers()"><div id="uList" style="max-height:200px;overflow-y:auto"></div></div>
 <div id="nP1" style="display:none"><input id="gName" placeholder="Название группы"><button class="btn" onclick="mkRoom('grp',1)">Создать группу</button></div>
 <div id="nP2" style="display:none"><input id="cTitle" placeholder="Название канала"><div class="r"><button class="t a" id="cp1" onclick="cPub=1;setCP()">Публичный</button><button class="t" id="cp0" onclick="cPub=0;setCP()">Частный (по ссылке)</button></div><button class="btn" onclick="mkRoom('chn',cPub)">Создать канал</button><div style="border-top:1px solid var(--brd);padding-top:8px;margin-top:4px"><input id="jCode" placeholder="Код/ссылка частного канала"><button class="btn" style="background:#2979ff" onclick="joinPriv()">Войти по ссылке</button></div></div>
 </div>
@@ -118,13 +120,30 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--b
 </style>
 <script>
 const K="$2a$10$HCiVfHbQ6Xos3ulpcq8UjObbt2UDTEKY04h2AuKpIjnT8TxZ0.Jdm",U="https://"+"api.jsonbin.io"+"/v3/b";
-const NICKS=[{id:"",n:"Обычный ник",p:0,c:""},{id:"nk-rain",n:"Радужный (Brawl Pass)",p:1600,c:"nk-rain"},{id:"nk-gold",n:"Золотой блеск",p:1950,c:"nk-gold"},{id:"nk-cyber",n:"Кибер-перелив",p:2400,c:"nk-cyber"},{id:"nk-tox",n:"Токсик-неон",p:3000,c:"nk-tox"}];
-const QUESTS=[{id:"q1",t:"Первое слово",d:"Отправьте 1 сообщение в любой чат",r:400,g:1},{id:"q2",t:"Активный участник",d:"Отправьте 15 сообщений",r:800,g:15},{id:"q3",t:"Голос TayTeam",d:"Отправьте голосовое сообщение",r:600,g:1},{id:"q4",t:"Лицо клуба",d:"Установите фото-аватарку",r:500,g:1},{id:"q5",t:"Организатор",d:"Создайте группу или канал",r:700,g:1}];
-let aMode=0,uLg="",uPw="",uNm="",uAv="",tay=0,eqNk="",ownNk=[""],ownNeon=0,thm="dark",st={m:0,v:0,a:0,g:0},claimed=[];
-let hubId="",dbU={},rooms=[],curChat=null,curBin="",tm=null,lastSnap="",repObj=null,cPub=1,rec=null,chunks=[];
+const NICKS=[{id:"",n:"Обычный ник",p:0,c:""},{id:"nk-rain",n:"Радужный",p:1600,c:"nk-rain"},{id:"nk-gold",n:"Золотой блеск",p:1950,c:"nk-gold"},{id:"nk-cyber",n:"Кибер-перелив",p:2400,c:"nk-cyber"},{id:"nk-tox",n:"Токсик-неон",p:3000,c:"nk-tox"}];
+const QPOOL=[
+{id:"q1",t:"Первое слово",d:"Отправьте 1 сообщение в любой чат",r:400,k:"m",g:1},
+{id:"q2",t:"Активный участник",d:"Отправьте 15 сообщений",r:800,k:"m",g:15},
+{id:"q3",t:"Голос TayTeam",d:"Отправьте 1 голосовое сообщение",r:600,k:"v",g:1},
+{id:"q4",t:"Лицо клуба",d:"Установите фото-аватарку",r:500,k:"a",g:1},
+{id:"q5",t:"Организатор",d:"Создайте группу или канал",r:700,k:"g",g:1},
+{id:"q6",t:"Душа компании",d:"Отправьте 40 сообщений",r:1100,k:"m",g:40},
+{id:"q7",t:"Болтун",d:"Отправьте 80 сообщений",r:1500,k:"m",g:80},
+{id:"q8",t:"Радиоведущий",d:"Отправьте 5 голосовых сообщений",r:950,k:"v",g:5},
+{id:"q9",t:"Фотокорреспондент",d:"Отправьте 3 картинки в чат",r:750,k:"p",g:3},
+{id:"q10",t:"Эмоциональный",d:"Поставьте 10 реакций на сообщения",r:650,k:"r",g:10},
+{id:"q11",t:"Собеседник",d:"Ответьте на 5 сообщений (цитатой)",r:700,k:"q",g:5},
+{id:"q12",t:"Сетевой друг",d:"Начните 2 личных диалога (ЛС)",r:800,k:"d",g:2},
+{id:"q13",t:"Лидер мнений",d:"Создайте 2 группы или канала",r:1000,k:"g",g:2},
+{id:"q14",t:"Легенда чата",d:"Отправьте 150 сообщений",r:2000,k:"m",g:150},
+{id:"q15",t:"Подкастер",d:"Отправьте 12 голосовых сообщений",r:1400,k:"v",g:12}
+];
+let aMode=0,uLg="",uPw="",uNm="",uAv="",uSid="",tay=0,eqNk="",ownNk=[""],ownNeon=0,thm="dark",st={m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},claimed=[],actQ=["q1","q2","q3","q4","q5"],qNext=0;
+let hubId="",dbU={},rooms=[],curChat=null,curBin="",tm=null,qTmr=null,lastSnap="",repObj=null,cPub=1,rec=null,chunks=[];
 function isDev(l,n){return(l||"").toLowerCase()==="developer"||(n||"").toLowerCase()==="амням"}
 function nkHtml(name,cls,dev){let b=dev?' <span style="background:#7c4dff;color:#fff;font-size:9px;padding:1px 4px;border-radius:4px">DEV</span>':"";return '<span class="'+(cls||"")+'">'+name+'</span>'+b}
 function avHtml(name,av,cls){let ch=(name||"?").trim().charAt(0).toUpperCase()||"?";return '<div class="av '+(cls||"")+'">'+(av?'<img src="'+av+'">':ch)+'</div>'}
+function genSid(db,l,n){if(isDev(l,n))return"0001";let used=Object.values(db).map(x=>x.sid),c="1002";for(let i=0;i<50;i++){c=String(1000+Math.floor(Math.random()*8999));if(!used.includes(c))break}return c}
 function setTheme(t){thm=t;localStorage.setItem("tm_thm",t);document.body.className=(t==="light"?"light":t==="neon"?"neon":"")}
 setTheme(localStorage.getItem("tm_thm")||"dark");
 function setAT(m){aMode=m;document.getElementById("at0").className=m===0?"t a":"t";document.getElementById("at1").className=m===1?"t a":"t";document.getElementById("aDisp").style.display=m===1?"block":"none";document.getElementById("aBtn").innerText=m===1?"Создать аккаунт":"Войти"}
@@ -148,9 +167,13 @@ rec.r.unshift({id:"OFF_TAYTEAM",b:j.metadata.id,tp:"chn",pub:1,n:"Канал Tay
 }
 function applyUser(u){
 if(u.ban)return alert("Ваш аккаунт заблокирован разработчиком!");
-uLg=u.l;uNm=u.d;uAv=u.av||"";tay=u.tay??0;eqNk=u.nk||"";ownNk=u.onk||[""];ownNeon=u.neo||0;st=Object.assign({m:0,v:0,a:0,g:0},u.st||{});claimed=u.cl||[];
+uLg=u.l;uNm=u.d;uAv=u.av||"";uSid=u.sid||(isDev(uLg,uNm)?"0001":"1005");
+tay=u.tay??0;eqNk=u.nk||"";ownNk=u.onk||[""];ownNeon=u.neo||0;
+st=Object.assign({m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},u.st||{});
+claimed=u.cl||[];actQ=u.aq||["q1","q2","q3","q4","q5"];qNext=u.qn||0;
 localStorage.setItem("tm_sess",JSON.stringify({l:uLg,p:uPw}));
 document.getElementById("authBox").style.display="none";document.getElementById("appBox").style.display="flex";
+if(qTmr)clearInterval(qTmr);qTmr=setInterval(()=>{if(document.getElementById("tab1").style.display!=="none")renderQuests()},30000);
 updTop();swTab(0);
 }
 function updTop(){document.getElementById("tayBal").innerText=tay+" Tay"}
@@ -159,7 +182,8 @@ if(!uLg)return;
 try{
 let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();
 let rec=j.record||{u:{},r:[]};rec.u=rec.u||{};let old=rec.u[uLg]||{};
-rec.u[uLg]={l:uLg,p:uPw,d:uNm,av:uAv,tay:tay,nk:eqNk,onk:ownNk,neo:ownNeon,st:st,cl:claimed,on:Date.now(),ban:old.ban||0};
+if(!uSid)uSid=old.sid||genSid(rec.u,uLg,uNm);
+rec.u[uLg]={l:uLg,p:uPw,d:uNm,av:uAv,sid:uSid,tay:tay,nk:eqNk,onk:ownNk,neo:ownNeon,st:st,cl:claimed,aq:actQ,qn:qNext,on:Date.now(),ban:old.ban||0};
 dbU=rec.u;await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
 }catch(e){}
 }
@@ -172,11 +196,13 @@ let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":
 let rec=j.record||{u:{},r:[]};rec.u=rec.u||{};rec.r=rec.r||[];await ensureOffChan(rec);
 if(aMode===1){
 if(rec.u[lg]){btn.innerText="Создать аккаунт";return alert("Этот юзернейм занят!")}
-uPw=pw;let nu={l:lg,p:pw,d:dp,av:"",tay:0,nk:"",onk:[""],neo:0,st:{m:0,v:0,a:0,g:0},cl:[],on:Date.now(),ban:0};
+uPw=pw;let sid=genSid(rec.u,lg,dp);
+let nu={l:lg,p:pw,d:dp,av:"",sid:sid,tay:0,nk:"",onk:[""],neo:0,st:{m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},cl:[],aq:["q1","q2","q3","q4","q5"],qn:0,on:Date.now(),ban:0};
 rec.u[lg]=nu;await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)});
 dbU=rec.u;rooms=rec.r;applyUser(nu);
 }else{
 let ex=rec.u[lg];if(!ex||ex.p!==pw){btn.innerText="Войти";return alert("Неверный логин или пароль!")}
+if(!ex.sid){ex.sid=genSid(rec.u,ex.l,ex.d);await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
 uPw=pw;dbU=rec.u;rooms=rec.r;applyUser(ex);
 }
 }catch(e){alert("Ошибка сети: "+e.message)}
@@ -194,34 +220,51 @@ document.getElementById("newBtn").style.display=i===0?"block":"none";
 if(i===0)loadChats();if(i===1)renderQuests();if(i===2)renderShop();if(i===3)renderSets();
 }
 async function loadChats(){
-let el=document.getElementById("tab0");if(!rooms.length)el.innerHTML='<div style="color:var(--sub);padding:20px">Загрузка чатов...</div>';
+let el=document.getElementById("tab0");
+el.innerHTML='<input id="pubSearch" placeholder="🔍 Поиск по Нику или ID (#0001)..." oninput="filterPub()"><div id="pubRes"></div><div id="chatList"><div style="color:var(--sub);padding:20px">Загрузка чатов...</div></div>';
 try{
 let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();
 let rec=j.record||{u:{},r:[]};await ensureOffChan(rec);dbU=rec.u||{};rooms=rec.r||[];
 }catch(e){}
-el.innerHTML="";
+renderChatList();
+}
+function filterPub(){
+let q=(document.getElementById("pubSearch").value||"").trim().toLowerCase().replace("#",""),res=document.getElementById("pubRes");
+if(!q){res.innerHTML="";return}
+res.innerHTML='<div style="font-size:11px;color:var(--acc);text-align:left;margin-bottom:6px;font-weight:bold">НАЙДЕННЫЕ УЧАСТНИКИ:</div>';
+let hits=Object.values(dbU).filter(u=>u.l!==uLg&&!u.ban&&(u.d.toLowerCase().includes(q)||(u.sid||"").includes(q)));
+if(!hits.length){res.innerHTML+='<div style="font-size:12px;color:var(--sub);margin-bottom:8px">Никого не найдено</div>';return}
+hits.forEach(u=>{
+let d=document.createElement("div");d.className="item";d.onclick=()=>startDM(u);
+d.innerHTML=avHtml(u.d,u.av,"sm")+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l,u.d))+' <span class="idbadge">#'+(u.sid||"----")+'</span></div><div class="isub">Нажать, чтобы написать в ЛС</div></div>';
+res.appendChild(d);
+});
+}
+function renderChatList(){
+let el=document.getElementById("chatList");if(!el)return;el.innerHTML="";
 rooms.forEach(c=>{
 if(c.tp==="dm"&&!c.mem.includes(uLg))return;
 if(c.tp==="grp"&&!c.mem.includes(uLg))return;
 if(c.tp==="chn"&&!c.pub&&c.own!==uLg&&!c.mem.includes(uLg))return;
 let title=c.n,sub=c.tp==="chn"?"Канал":c.tp==="grp"?"Группа ("+c.mem.length+")":"Личный чат",av=c.av||"";
-if(c.tp==="dm"){let oth=c.mem.find(x=>x!==uLg)||uLg,ou=dbU[oth]||{d:oth,av:""};title=ou.d;av=ou.av;sub=(Date.now()-(ou.on||0)<60000)?"🟢 В сети":"Был(а) недавно"}
+if(c.tp==="dm"){let oth=c.mem.find(x=>x!==uLg)||uLg,ou=dbU[oth]||{d:oth,av:""};title=ou.d;av=ou.av;sub="#"+(ou.sid||"----")+" • "+((Date.now()-(ou.on||0)<60000)?"🟢 В сети":"Был(а) недавно")}
 let d=document.createElement("div");d.className="item";d.onclick=()=>openChat(c);
 d.innerHTML=avHtml(title,av)+'<div class="imeta"><div class="iname">'+title+'</div><div class="isub">'+sub+'</div></div>';
 el.appendChild(d);
 });
 }
 function renderUsers(){
-let q=document.getElementById("dmSearch").value.trim().toLowerCase(),el=document.getElementById("uList");el.innerHTML="";
-Object.values(dbU).filter(u=>u.l!==uLg&&!u.ban&&(!q||u.d.toLowerCase().includes(q)||u.l.includes(q))).forEach(u=>{
+let q=(document.getElementById("dmSearch").value||"").trim().toLowerCase().replace("#",""),el=document.getElementById("uList");el.innerHTML="";
+Object.values(dbU).filter(u=>u.l!==uLg&&!u.ban&&(!q||u.d.toLowerCase().includes(q)||(u.sid||"").includes(q))).forEach(u=>{
 let d=document.createElement("div");d.className="item";d.onclick=()=>startDM(u);
-d.innerHTML=avHtml(u.d,u.av,"sm")+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l,u.d))+'</div><div class="isub">@'+u.l+'</div></div>';
+d.innerHTML=avHtml(u.d,u.av,"sm")+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l,u.d))+' <span class="idbadge">#'+(u.sid||"----")+'</span></div><div class="isub">Личное сообщение</div></div>';
 el.appendChild(d);
 });
 }
 async function startDM(u){
 closeModal("newMod");let pair=[uLg,u.l].sort().join("_");
 let ex=rooms.find(x=>x.tp==="dm"&&x.pair===pair);if(ex)return openChat(ex);
+st.d=(st.d||0)+1;syncUser();
 let c=await fetch(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[]})}),j=await c.json();
 let nr={id:"DM_"+Date.now(),b:j.metadata.id,tp:"dm",pair:pair,pub:0,n:u.d,own:uLg,mem:[uLg,u.l]};
 let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record||{u:{},r:[]};
@@ -230,7 +273,7 @@ rooms=rec.r;openChat(nr);
 }
 async function mkRoom(tp,pub){
 let inp=document.getElementById(tp==="grp"?"gName":"cTitle"),nm=inp.value.trim();if(!nm)return alert("Введите название!");
-inp.value="";closeModal("newMod");st.g=1;syncUser();
+inp.value="";closeModal("newMod");st.g=(st.g||0)+1;syncUser();
 let c=await fetch(U,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":K,"X-Bin-Private":"false"},body:JSON.stringify({m:[]})}),j=await c.json();
 let nr={id:(tp==="grp"?"GRP_":"CHN_")+Date.now(),b:j.metadata.id,tp:tp,pub:pub,n:nm,own:uLg,mem:[uLg]};
 let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record||{u:{},r:[]};
@@ -243,20 +286,38 @@ let f=rooms.find(x=>x.id===code||x.b===code);if(!f)return alert("Канал не
 if(!f.mem.includes(uLg)){f.mem.push(uLg);let id=await getHub(),r=await fetch(U+"/"+id+"/latest",{headers:{"X-Master-Key":K}}),hj=await r.json(),rec=hj.record;rec.r=rooms;await fetch(U+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify(rec)})}
 closeModal("newMod");openChat(f);
 }
+function checkGenQuests(){
+if(claimed.length<3)return;
+if(!qNext){qNext=Date.now()+180000000;syncUser();return}
+let added=0;
+while(Date.now()>=qNext){
+let pool=QPOOL.filter(x=>!actQ.includes(x.id));
+if(!pool.length){qNext=0;break}
+pool.sort(()=>Math.random()-0.5);
+pool.slice(0,2).forEach(x=>actQ.push(x.id));
+qNext+=180000000;added=1;
+}
+if(added)syncUser();
+}
 function renderQuests(){
+checkGenQuests();
 let el=document.getElementById("tab1");el.innerHTML="";
-QUESTS.forEach(q=>{
-let cur=q.id==="q1"?st.m:q.id==="q2"?st.m:q.id==="q3"?st.v:q.id==="q4"?st.a:st.g;
-let done=cur>=q.g,got=claimed.includes(q.id);
+if(claimed.length>=3&&qNext>Date.now()){
+let ms=qNext-Date.now(),hh=Math.floor(ms/3600000),mm=Math.floor((ms%3600000)/60000);
+el.innerHTML='<div class="qtmr">⏳ До новых достижений: '+hh+' ч. '+mm+' мин.</div>';
+}
+actQ.forEach(qid=>{
+let q=QPOOL.find(x=>x.id===qid);if(!q)return;
+let cur=st[q.k]||0,done=cur>=q.g,got=claimed.includes(q.id);
 let d=document.createElement("div");d.className="item";d.style.cursor="default";
 let btn=got?'<span style="color:#00a884;font-size:12px;font-weight:bold">Получено ✓</span>':(done?'<button class="t a" style="width:auto;margin:0" onclick="claimQ(\''+q.id+'\','+q.r+')">+'+q.r+' Tay</button>':'<span style="color:var(--sub);font-size:12px">'+Math.min(cur,q.g)+'/'+q.g+'</span>');
 d.innerHTML='<div class="imeta"><div class="iname">'+q.t+'</div><div class="isub">'+q.d+'</div></div>'+btn;
 el.appendChild(d);
 });
 }
-function claimQ(id,rew){if(claimed.includes(id))return;claimed.push(id);tay+=rew;updTop();syncUser();renderQuests()}
+function claimQ(id,rew){if(claimed.includes(id))return;claimed.push(id);tay+=rew;if(claimed.length>=3&&!qNext)qNext=Date.now()+180000000;updTop();syncUser();renderQuests()}
 function renderShop(){
-let el=document.getElementById("tab2");el.innerHTML='<div style="text-align:left;font-weight:bold;color:var(--sub);margin-bottom:8px;font-size:12px">ПЕРЕЛИВАЮЩИЕСЯ НИКИ (BRAWL PASS)</div>';
+let el=document.getElementById("tab2");el.innerHTML='<div style="text-align:left;font-weight:bold;color:var(--sub);margin-bottom:8px;font-size:12px">ПЕРЕЛИВАЮЩИЕСЯ НИКИ</div>';
 NICKS.slice(1).forEach(n=>{
 let has=ownNk.includes(n.id),on=eqNk===n.id,d=document.createElement("div");d.className="item";d.style.cursor="default";
 let btn=on?'<span style="color:var(--acc);font-size:12px;font-weight:bold">Надето</span>':(has?'<button class="t a" style="width:auto;margin:0" onclick="eqNick(\''+n.id+'\')">Надеть</button>':'<button class="t a" style="width:auto;margin:0" onclick="buyNick(\''+n.id+'\','+n.p+')">'+n.p+' Tay</button>');
@@ -274,7 +335,7 @@ function eqNick(id){eqNk=id;syncUser();renderShop()}
 function buyNeon(){if(tay<2000)return alert("Нужно 2000 Tay!");tay-=2000;ownNeon=1;setTheme("neon");updTop();syncUser();renderShop()}
 function renderSets(){
 let el=document.getElementById("tab3");
-el.innerHTML='<div style="padding:10px 0">'+avHtml(uNm,uAv,"lg")+'<h3>'+nkHtml(uNm,eqNk,isDev(uLg,uNm))+'</h3><div style="font-size:12px;color:var(--sub);margin:4px 0 12px">@'+uLg+'</div><input type="file" id="avUp" accept="image/*" style="display:none" onchange="setAv(event)"><button class="btn" onclick="document.getElementById(\'avUp\').click()">📷 Изменить фото профиля</button><div style="text-align:left;font-weight:bold;color:var(--sub);margin:10px 0 6px;font-size:12px">ТЕМА ОФОРМЛЕНИЯ</div><div class="r"><button class="t'+(thm==='dark'?' a':'')+'" onclick="setTheme(\'dark\');renderSets()">🌙 Тёмная</button><button class="t'+(thm==='light'?' a':'')+'" onclick="setTheme(\'light\');renderSets()">☀️ Светлая</button></div><button class="btn" style="background:#333;color:#ff8a80;margin-top:8px" onclick="logout()">🚪 Выйти из аккаунта</button></div>';
+el.innerHTML='<div style="padding:10px 0">'+avHtml(uNm,uAv,"lg")+'<h3>'+nkHtml(uNm,eqNk,isDev(uLg,uNm))+'</h3><div style="margin:6px 0 12px"><span class="idbadge" style="font-size:13px">Ваш ID: #'+(uSid||"----")+'</span></div><input type="file" id="avUp" accept="image/*" style="display:none" onchange="setAv(event)"><button class="btn" onclick="document.getElementById(\'avUp\').click()">📷 Изменить фото профиля</button><div style="text-align:left;font-weight:bold;color:var(--sub);margin:10px 0 6px;font-size:12px">ТЕМА ОФОРМЛЕНИЯ</div><div class="r"><button class="t'+(thm==='dark'?' a':'')+'" onclick="setTheme(\'dark\');renderSets()">🌙 Тёмная</button><button class="t'+(thm==='light'?' a':'')+'" onclick="setTheme(\'light\');renderSets()">☀️ Светлая</button></div><button class="btn" style="background:#333;color:#ff8a80;margin-top:8px" onclick="logout()">🚪 Выйти из аккаунта</button></div>';
 }
 function setAv(e){
 let f=e.target.files[0];if(!f)return;let r=new FileReader();
@@ -284,7 +345,7 @@ function openChat(c){
 curChat=c;curBin=c.b;lastSnap="";repObj=null;clearRep();
 document.getElementById("appBox").style.display="none";document.getElementById("chatBox").style.display="flex";
 let title=c.n,av=c.av||"",sub=c.tp==="chn"?"Канал":c.tp==="grp"?"Группа":"ЛС";
-if(c.tp==="dm"){let oth=c.mem.find(x=>x!==uLg)||uLg,ou=dbU[oth]||{d:oth,av:""};title=ou.d;av=ou.av}
+if(c.tp==="dm"){let oth=c.mem.find(x=>x!==uLg)||uLg,ou=dbU[oth]||{d:oth,av:""};title=ou.d;av=ou.av;sub="ID: #"+(ou.sid||"----")}
 document.getElementById("cAv").innerHTML=avHtml(title,av,"sm");
 document.getElementById("cName").innerText=title;document.getElementById("cSub").innerText=sub;
 let canWrite=(c.tp!=="chn"||c.own===uLg||isDev(uLg,uNm));
@@ -318,15 +379,15 @@ async function pushMsg(obj){
 if(!curBin)return;
 let r=await fetch(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json();
 let msgs=(j.record&&j.record.m)||[];
-obj.id="m"+Date.now();obj.w=uNm;obj.lg=uLg;obj.nk=eqNk;obj.tm=new Date().toTimeString().slice(0,5);obj.r={};if(repObj)obj.q=repObj;
-msgs.push(obj);if(msgs.length>55)msgs.shift();clearRep();
+obj.id="m"+Date.now();obj.w=uNm;obj.lg=uLg;obj.nk=eqNk;obj.tm=new Date().toTimeString().slice(0,5);obj.r={};if(repObj){obj.q=repObj;st.q=(st.q||0)+1}
+msgs.push(obj);if(msgs.length>55)msgs.shift();clearRep();syncUser();
 await fetch(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});
 pullMsgs();
 }
-function sendTxt(){let inp=document.getElementById("mInp"),t=inp.value.trim();if(!t)return;inp.value="";st.m++;syncUser();pushMsg({t:t})}
+function sendTxt(){let inp=document.getElementById("mInp"),t=inp.value.trim();if(!t)return;inp.value="";st.m=(st.m||0)+1;pushMsg({t:t})}
 function sendImg(e){
 let f=e.target.files[0];if(!f)return;let r=new FileReader();
-r.onload=ev=>{let img=new Image();img.onload=()=>{let c=document.createElement("canvas"),sc=Math.min(1,320/img.width);c.width=img.width*sc;c.height=img.height*sc;c.getContext("2d").drawImage(img,0,0,c.width,c.height);st.m++;syncUser();pushMsg({img:c.toDataURL("image/jpeg",0.6)})};img.src=ev.target.result};r.readAsDataURL(f);
+r.onload=ev=>{let img=new Image();img.onload=()=>{let c=document.createElement("canvas"),sc=Math.min(1,320/img.width);c.width=img.width*sc;c.height=img.height*sc;c.getContext("2d").drawImage(img,0,0,c.width,c.height);st.m=(st.m||0)+1;st.p=(st.p||0)+1;pushMsg({img:c.toDataURL("image/jpeg",0.6)})};img.src=ev.target.result};r.readAsDataURL(f);
 }
 async function togRec(){
 let btn=document.getElementById("micBtn");
@@ -335,13 +396,13 @@ try{
 let stream=await navigator.mediaDevices.getUserMedia({audio:true});
 rec=new MediaRecorder(stream);chunks=[];
 rec.ondataavailable=e=>chunks.push(e.data);
-rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());let blob=new Blob(chunks,{type:"audio/webm"}),rd=new FileReader();rd.onload=()=>{st.v=1;st.m++;syncUser();pushMsg({aud:rd.result})};rd.readAsDataURL(blob)};
+rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());let blob=new Blob(chunks,{type:"audio/webm"}),rd=new FileReader();rd.onload=()=>{st.v=(st.v||0)+1;st.m=(st.m||0)+1;pushMsg({aud:rd.result})};rd.readAsDataURL(blob)};
 rec.start();btn.style.color="#ff5252";setTimeout(()=>{if(rec&&rec.state==="recording")rec.stop()},8000);
 }catch(e){alert("Разрешите доступ к микрофону для голосовых!")}
 }
 async function reactMsg(idx,ico){
 let r=await fetch(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json(),msgs=(j.record&&j.record.m)||[];
-if(msgs[idx]){msgs[idx].r=msgs[idx].r||{};msgs[idx].r[ico]=(msgs[idx].r[ico]||0)+1;await fetch(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});pullMsgs()}
+if(msgs[idx]){msgs[idx].r=msgs[idx].r||{};msgs[idx].r[ico]=(msgs[idx].r[ico]||0)+1;st.r=(st.r||0)+1;syncUser();await fetch(U+"/"+curBin,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":K},body:JSON.stringify({m:msgs})});pullMsgs()}
 }
 async function delMsg(idx){
 let r=await fetch(U+"/"+curBin+"/latest",{headers:{"X-Master-Key":K}}),j=await r.json(),msgs=(j.record&&j.record.m)||[];
