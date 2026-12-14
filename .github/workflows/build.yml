@@ -7,6 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,8 +26,12 @@ jobs:
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Тау мессенджер" com.tayteam.messenger --web-dir www
           npx cap add android
-      - name: Configure Permissions & Native Bridge
+      - name: Configure Version, Permissions & Native Bridge
         run: |
+          VCODE=$((20 + ${{ github.run_number }}))
+          VNAME="1.${{ github.run_number }}"
+          sed -i "s/versionCode 1/versionCode $VCODE/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"$VNAME\"/" android/app/build.gradle
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <application|' $MANIFEST
           cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/MainActivity.java
@@ -116,12 +122,28 @@ jobs:
               }
           }
           EOF
-      - name: Build Debug APK
+      - name: Build & Sign APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
+          VNAME="1.${{ github.run_number }}"
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+          PASS="${KEYSTORE_PASS:-tayteam123}"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+          elif [ -f ../tayteam.keystore ]; then
+            cp ../tayteam.keystore release.keystore
+          else
+            keytool -genkey -v -keystore release.keystore -alias taykey -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=TayTeam, O=Tay, C=RU"
+          fi
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass pass:"$PASS" --key-pass pass:"$PASS" --out ../Tay-Messenger-v${VNAME}.apk app-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TayMessenger-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Tay-Messenger-v1.${{ github.run_number }}
+          path: Tay-Messenger-v1.*.apk
+
