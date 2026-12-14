@@ -175,7 +175,7 @@ const setAT=m=>{aM=m;$("at0").className=m?"t":"t a";$("at1").className=m?"t a":"
 const openM=i=>{$(i).style.display="flex";if(i==="newMod")renderU()},closeM=i=>$(i).style.display="none";
 const setNT=i=>[0,1,2].forEach(x=>{$("nt"+x).className=x===i?"t a":"t";$("nP"+x).style.display=x===i?"block":"none"});
 const setCP=()=>{$("cp1").className=cPub?"t a":"t";$("cp0").className=cPub?"t":"t a"};
-function toast(c,t,b){if(c&&muteList.includes(c.id))return;tChat=c;$("tTitle").innerText=t;$("tBody").innerText=b;$("toast").style.top="14px";setTimeout(()=>$("toast").style.top="-80px",3500);if(window.TayNative?.notify)window.TayNative.notify(t,b)}
+function toast(c,t,b){if(c&&muteList.includes(c.id))return;tChat=c;$("tTitle").innerText=t;$("tBody").innerText=b;$("toast").style.top="14px";setTimeout(()=>$("toast").style.top="-80px",3500);if(c&&window.TayNative?.notify)window.TayNative.notify(c.id,t,b)}
 const openToastChat=()=>{$("toast").style.top="-80px";if(tChat)openChat(tChat)};
 const chatBlk=()=>!cur||cur.tp!=="dm"?false:uBl.includes((cur.mem||[]).find(x=>x!==uL)||"")||(dbU[(cur.mem||[]).find(x=>x!==uL)||""]?.blk||[]).includes(uL);
 const netBlk=()=>!navigator.onLine?true:dev(uL)?false:sOff||Date.now()<rstU;
@@ -197,7 +197,7 @@ function applyU(u,sk){
   st=Object.assign({m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},u.st||{});cl=u.cl||[];aq=u.aq||["q1","q2","q3","q4","q5"];qn=u.qn||0;
   setThm();if(!sk)saveLoc();$("authBox").style.display="none";$("appBox").style.display="flex";chkBan(u);boot=Date.now()+800;
   if(qt)clearInterval(qt);qt=setInterval(()=>{$("tab1").style.display!=="none"&&renderQ()},15e3);
-  if(bg)clearInterval(bg);bg=setInterval(poll,2200);setInterval(updNet,250);$("tayBal").innerText=tay+" Tay";swTab(0);
+  if(bg)clearInterval(bg);bg=setInterval(poll,2200);setInterval(updNet,250);$("tayBal").innerText=tay+" Tay";swTab(0);if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList));
 }
 const syncU=()=>uL&&(saveLoc(),sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{d:uN,av:uA,sid:uS,bio:uB,priv:uPr,con:uC,blk:uBl,tay,nk:eqN,onk:owN,neo:owNeo,st,cl,aq,qn,on:Date.now()}));
 async function doAuth(){
@@ -217,7 +217,7 @@ async function doAuth(){
 }
 function logout(force){
   if(!force&&!confirm("Вы точно хотите выйти с аккаунта? Если вы не запомнили данные, вы не сможете войти заново."))return;
-  localStorage.removeItem("tm_p");uL="";banS=null;if(bg)clearInterval(bg);$("banMod").style.display="none";$("chatBox").style.display="none";$("appBox").style.display="none";$("authBox").style.display="flex";
+  localStorage.removeItem("tm_p");uL="";if(window.TayNative?.stopBg)window.TayNative.stopBg();banS=null;if(bg)clearInterval(bg);$("banMod").style.display="none";$("chatBox").style.display="none";$("appBox").style.display="none";$("authBox").style.display="flex";
 }
 (()=>{let s=JSON.parse(localStorage.getItem("tm_p")||"null");if(s?.l&&s?.p){uP=s.p;applyU(s,1);poll()}else $("authBox").style.display="flex"})();
 async function poll(){
@@ -237,16 +237,16 @@ function fPub(){let q=($("pS").value||"").trim().toLowerCase().replace("#",""),r
 
 function clearSel(){selChat=null;$("selHdr").style.display="none";$("mainHdr").style.display="flex";renderCL()}
 function togPinSel(){if(!selChat)return;pinList=pinList.includes(selChat.id)?pinList.filter(x=>x!==selChat.id):[selChat.id,...pinList];localStorage.setItem("tm_pin",JSON.stringify(pinList));clearSel()}
-async function delSelChat(){if(!selChat||selChat.id==="OFF_TAYTEAM")return;let c=selChat;clearSel();if(c.tp==="dm"){await sb("app_messages?room_id=eq."+encodeURIComponent(c.id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(c.id),"DELETE")}else{c.mem=(c.mem||[]).filter(x=>x!==uL);await sb("app_rooms?id=eq."+encodeURIComponent(c.id),"PATCH",{mem:c.mem})}rms=rms.filter(x=>x.id!==c.id);renderCL()}
+async function delSelChat(){if(!selChat||selChat.id==="OFF_TAYTEAM")return;cur=selChat;clearSel();askDelChat()}
 
 function renderCL(){
   let el=$("cL");if(!el)return;el.innerHTML="";let sn={},vis=[];
-  rms.forEach(c=>{let m=c.mem||[];if(c.tp==="dm"){if(!m.includes(uL))return;let k=c.pair||m.slice().sort().join("_");if(sn[k])return;sn[k]=1}if(c.tp==="grp"&&!m.includes(uL))return;if(c.tp==="chn"&&!c.pub&&c.own!==uL&&!m.includes(uL))return;vis.push(c)});
-  vis.sort((a,b)=>(pinList.includes(b.id)?1:0)-(pinList.includes(a.id)?1:0));
+  rms.forEach(c=>{let m=c.mem||[];if(c.tp==="dm"){if(!m.includes(uL))return;let k=c.pair||m.slice().sort().join("_");if(sn[k])return;sn[k]=1}if(c.tp==="grp"&&!m.includes(uL))return;if(c.tp==="chn"&&!c.pub&&c.own!==uL&&!m.includes(uL))return;if(!JSON.parse(localStorage.getItem("tm_dl")||"[]").includes(c.id))vis.push(c)});
+  vis.sort((a,b)=>(pinList.includes(b.id)?1:0)-(pinList.includes(a.id)?1:0)||(b.upd||0)-(a.upd||0));
   vis.forEach(c=>{
-    let m=c.mem||[],t=esc(c.n),s=(c.last||"").trim()?esc(c.last):(c.tp==="chn"?"Канал":c.tp==="grp"?"Группа ("+m.length+")":"Нет сообщений"),a=c.av||"",o=0;
+    let m=c.mem||[],clrd=(hideChat[c.id]||0)>=(c.upd||0)&&c.cnt>0,t=esc(c.n),s=(!clrd&&(c.last||"").trim())?esc(c.last):(c.tp==="chn"?"Канал":c.tp==="grp"?"Группа ("+m.length+")":"Нет сообщений"),a=c.av||"",o=0;
     if(c.tp==="dm"){let ot=m.find(x=>x!==uL)||uL,ou=dbU[ot]||{d:ot};t=nkH(ou.d,ou.nk,dev(ou.l));a=seeA(ou)?ou.av:"";o=seeO(ou)&&Date.now()-(ou.on||0)<55e3;if(c.typ?.l===ot&&Date.now()-c.typ.t<5e3)s='<span style="color:var(--acc);font-weight:bold"><span class="tdots"><i></i><i></i><i></i></span>печатает...</span>'}
-    let u=Math.max(0,(c.cnt||0)-(rMap[c.id]??(c.cnt||0))),d=document.createElement("div");
+    let u=clrd?0:Math.max(0,(c.cnt||0)-(rMap[c.id]??(c.cnt||0))),d=document.createElement("div");
     d.className="item"+(selChat?.id===c.id?" sel":"");
     d.onpointerdown=()=>{pressTm=setTimeout(()=>{selChat=c;$("mainHdr").style.display="none";$("selHdr").style.display="flex";$("pinBtn").innerText=pinList.includes(c.id)?"📍":"📌";renderCL()},500)};
     d.onpointerup=()=>clearTimeout(pressTm);d.onpointerleave=()=>clearTimeout(pressTm);
@@ -279,13 +279,13 @@ function renderDots(){
     (cur.id!=="OFF_TAYTEAM"?'<div class="mitem" style="color:#ff5252" onclick="askDelChat()">🗑 Удалить чат</div>':'')+
     '<div class="mitem" style="color:#ffd54f" onclick="sendReport()">⚠️ Пожаловаться</div>';
 }
-function togMute(){$("dotsMenu").style.display="none";muteList=muteList.includes(cur.id)?muteList.filter(x=>x!==cur.id):[...muteList,cur.id];localStorage.setItem("tm_m",JSON.stringify(muteList));renderDots()}
+function togMute(){$("dotsMenu").style.display="none";muteList=muteList.includes(cur.id)?muteList.filter(x=>x!==cur.id):[...muteList,cur.id];localStorage.setItem("tm_m",JSON.stringify(muteList));renderDots();if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList));}
 function openChatWp(){$("dotsMenu").style.display="none";let h='<h3>Обои для этого чата</h3><div style="margin:10px 0">';owWp.forEach(id=>{let w=WPS.find(x=>x.id===id);if(w)h+='<button class="t" style="width:100%;margin-bottom:6px" onclick="setChatWp(\''+id+'\')">'+w.n+'</button>'});h+='</div><button class="t" style="width:100%" onclick="closeM(\'infoMod\')">Закрыть</button>';$("infoBody").innerHTML=h;openM("infoMod")}
 function setChatWp(id){chatWps[cur.id]=id;localStorage.setItem("tm_cw",JSON.stringify(chatWps));$("feed").className="main "+id;closeM("infoMod")}
 function askClearChat(){$("dotsMenu").style.display="none";$("infoBody").innerHTML='<h3>Очистить чат?</h3><button class="btn" style="margin-top:10px" onclick="doClear(0)">Только у себя</button><button class="t" style="width:100%;margin-bottom:8px;color:#ff5252" onclick="doClear(1)">У всех</button><button class="t" style="width:100%" onclick="closeM(\'infoMod\')">Отмена</button>';openM("infoMod")}
-async function doClear(all){closeM("infoMod");if(all){await sb("app_messages?room_id=eq."+encodeURIComponent(cur.id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{last:"",cnt:0})}else{hideChat[cur.id]=Date.now();localStorage.setItem("tm_hc",JSON.stringify(hideChat))}snap="";loadM()}
+async function doClear(all){closeM("infoMod");if(all){await sb("app_messages?room_id=eq."+encodeURIComponent(cur.id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{last:"",cnt:0,upd:Date.now()});cur.last="";cur.cnt=0}else{hideChat[cur.id]=Date.now();cur.upd=Date.now();localStorage.setItem("tm_hc",JSON.stringify(hideChat))}snap="";loadM()}
 function askDelChat(){$("dotsMenu").style.display="none";$("infoBody").innerHTML='<h3>Удалить чат?</h3><button class="btn" style="margin-top:10px" onclick="doDel(0)">Только у себя</button><button class="t" style="width:100%;margin-bottom:8px;color:#ff5252" onclick="doDel(1)">У всех</button><button class="t" style="width:100%" onclick="closeM(\'infoMod\')">Отмена</button>';openM("infoMod")}
-async function doDel(all){closeM("infoMod");let id=cur.id;if(all&&cur.tp==="dm"){await sb("app_messages?room_id=eq."+encodeURIComponent(id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(id),"DELETE")}else{cur.mem=(cur.mem||[]).filter(x=>x!==uL);await sb("app_rooms?id=eq."+encodeURIComponent(id),"PATCH",{mem:cur.mem})}rms=rms.filter(x=>x.id!==id);closeChat()}
+async function doDel(all){closeM("infoMod");let id=cur.id;if(all){await sb("app_messages?room_id=eq."+encodeURIComponent(id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(id),"DELETE")}else{hideChat[id]=Date.now();localStorage.setItem("tm_hc",JSON.stringify(hideChat));let dl=JSON.parse(localStorage.getItem("tm_dl")||"[]");if(!dl.includes(id))dl.push(id);localStorage.setItem("tm_dl",JSON.stringify(dl))}rms=rms.filter(x=>x.id!==id);if($("chatBox").style.display==="flex")closeChat();else renderCL()}
 async function sendReport(){$("dotsMenu").style.display="none";let r=prompt("Опишите причину жалобы:");if(!r||!r.trim())return;let s=await sb("app_settings?id=eq.1"),arr=(s?.[0]?.reports)||[];arr.unshift({from:uL,chat:cur.n,reason:r.trim(),tm:new Date().toLocaleString()});await sb("app_settings?id=eq.1","PATCH",{reports:arr.slice(0,50)});alert("Жалоба отправлена разработчику!")}
 async function loadM(sl){
   if(!cur)return;let rs=await sb("app_messages?room_id=eq."+encodeURIComponent(cur.id)+"&order=created_at.asc");if(!rs)return;
@@ -301,13 +301,13 @@ async function loadM(sl){
     if(me){let s=!!m.ru?._seen,dl=s||(cur.tp==="dm"&&Number(ou.on||0)>=Number(m.created_at||0))||cur.tp!=="dm";tk=s?' <span style="color:#00e5ff;font-weight:bold">✓✓</span>':dl?' <span>✓✓</span>':' <span>✓</span>'}
     h+='<div class="mmeta">'+(rk?'<div style="margin-right:auto;display:flex;gap:4px">'+rk+'</div>':"")+'<span>'+esc(m.tm)+tk+'</span></div>';
     row.innerHTML=av+'<div class="msg">'+h+'</div>';
-    row.onclick=()=>{let a=prompt("1-Ответить 2-❤️ 3-🔥 4-😂"+(me||dev(uL)?" 5-Удалить":""));if(a==="1"){rep={w:m.w,t:m.t||"Медиа"};$("repTxt").innerText="Ответ: "+rep.t;$("repBar").style.display="flex";st.q++;syncU()}if(a==="2")rMsg(m.id,"❤️");if(a==="3")rMsg(m.id,"🔥");if(a==="4")rMsg(m.id,"😂");if(a==="5"&&(me||dev(uL)))sb("app_messages?id=eq."+encodeURIComponent(m.id),"DELETE").then(()=>loadM(1))};
+    let sx=0;row.ontouchstart=e=>{sx=e.touches[0].clientX};row.ontouchmove=e=>{let dx=e.touches[0].clientX-sx;if(Math.abs(dx)>12&&Math.abs(dx)<90)row.style.transform="translateX("+(dx*0.5)+"px)"};row.ontouchend=e=>{let dx=e.changedTouches[0].clientX-sx;row.style.transform="";if(Math.abs(dx)>55){setRep(m);return}};row.onclick=()=>openMsgMenu(m,me);
     f.appendChild(row);
   });
   if(!sl||bot)f.scrollTop=f.scrollHeight;
 }
 const clearRep=()=>{rep=null;$("repBar").style.display="none"},rMsg=async(id,e)=>{let m=msgs.find(x=>x.id===id);if(!m)return;let ru=Object.assign({},m.ru||{});ru[e]=(ru[e]||0)+1;st.r++;syncU();await sb("app_messages?id=eq."+encodeURIComponent(id),"PATCH",{ru});loadM(1)},onType=()=>{if(cur?.tp==="dm"&&!netBlk()&&!chatBlk()&&Date.now()-lTyp>2e3){lTyp=Date.now();sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{typ:{l:uL,t:Date.now()}})}};
-async function pushM(ex,pv){if(!cur||netBlk()||chatBlk())return;let n=new Date(),ts=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"),m=Object.assign({id:"M_"+Date.now()+"_"+Math.floor(Math.random()*999),room_id:cur.id,w:uN,lg:uL,nk:eqN,t:"",img:"",aud:"",rep,tm:ts,ru:{},created_at:Date.now()},ex);clearRep();msgs.push(m);await sb("app_messages","POST",m);let nc=(cur.cnt||0)+1;cur.cnt=nc;cur.last=pv;cur.lw=uL;cur.typ={};rMap[cur.id]=nc;localStorage.setItem("tm_r",JSON.stringify(rMap));await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{cnt:nc,last:pv,lw:uL,typ:{}});loadM()}
+async function pushM(ex,pv){if(!cur||netBlk()||chatBlk())return;let n=new Date(),ts=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"),m=Object.assign({id:"M_"+Date.now()+"_"+Math.floor(Math.random()*999),room_id:cur.id,w:uN,lg:uL,nk:eqN,t:"",img:"",aud:"",rep,tm:ts,ru:{},created_at:Date.now()},ex);clearRep();msgs.push(m);await sb("app_messages","POST",m);let nc=(cur.cnt||0)+1;cur.cnt=nc;cur.last=pv;cur.lw=uL;cur.typ={};cur.upd=Date.now();rMap[cur.id]=nc;localStorage.setItem("tm_r",JSON.stringify(rMap));await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{cnt:nc,last:pv,lw:uL,typ:{},upd:Date.now()});loadM()}
 const sendTxt=()=>{let t=$("mInp").value.trim();if(t&&!netBlk()&&!chatBlk()){$("mInp").value="";st.m++;syncU();pushM({t},t)}};
 function sendMedia(e){
   let f=e.target.files[0];if(!f||netBlk()||chatBlk())return;
@@ -437,6 +437,42 @@ async function admBan(b){
   else{await sb("app_users?l=eq."+encodeURIComponent(t.l),"PATCH",{ban:0,ban_until:0,ban_reason:""});alert("Разбанен!")}
 }
 async function admV(){let v=parseFloat($("mV").value||"1");minV=v;await sb("app_settings?id=eq.1","PATCH",{min_v:v});alert("Обновлено")}
+
+function setRep(m){rep={w:m.w,t:m.t||"Медиа"};$("repTxt").innerText="Ответ: "+rep.t;$("repBar").style.display="flex";$("mInp").focus();st.q++;syncU()}
+function openMsgMenu(m,me){
+  let em=["❤️","👍","👎","🔥","😂","🥰","👏","😮","😢","🎉"].map(e=>'<span onclick="closeM(\'infoMod\');rMsg(\''+m.id+'\',\''+e+'\')" style="font-size:21px;cursor:pointer;padding:3px">'+e+'</span>').join("");
+  let h='<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:var(--bar);padding:8px;border-radius:16px;margin-bottom:10px">'+em+'</div>';
+  h+='<div class="mitem" onclick="closeM(\'infoMod\');setRep(window._cm)">↩️ Ответить</div>';
+  if(m.t)h+='<div class="mitem" onclick="navigator.clipboard?.writeText(window._cm.t);closeM(\'infoMod\');toast(null,\'Скопировано\',window._cm.t)">📋 Копировать</div>';
+  h+='<div class="mitem" onclick="openFwd(window._cm)">↪️ Переслать</div>';
+  if(me||dev(uL))h+='<div class="mitem" style="color:#ff5252" onclick="closeM(\'infoMod\');sb(\'app_messages?id=eq.\'+encodeURIComponent(window._cm.id),\'DELETE\').then(()=>loadM(1))">🗑 Удалить</div>';
+  h+='<button class="t" style="width:100%;margin-top:8px" onclick="closeM(\'infoMod\')">Отмена</button>';
+  window._cm=m;$("infoBody").innerHTML=h;openM("infoMod");
+}
+function openFwd(m){
+  let h='<h3>Переслать в чат</h3><div style="max-height:260px;overflow-y:auto;margin:10px 0">';
+  rms.filter(c=>c.tp!=="chn"||c.own===uL||dev(uL)).forEach(c=>{
+    let nm=c.tp==="dm"?(dbU[(c.mem||[]).find(x=>x!==uL)]?.d||c.n):c.n;
+    h+='<div class="item" onclick="doFwd(\''+c.id+'\')"><b>'+esc(nm)+'</b></div>';
+  });
+  h+='</div><button class="t" style="width:100%" onclick="closeM(\'infoMod\')">Отмена</button>';
+  $("infoBody").innerHTML=h;
+}
+async function doFwd(rid){
+  let m=window._cm,tc=rms.find(x=>x.id===rid);closeM("infoMod");if(!m||!tc)return;
+  let n=new Date(),ts=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+  let nm={id:"M_"+Date.now()+"_"+Math.floor(Math.random()*999),room_id:rid,w:uN,lg:uL,nk:eqN,t:m.t||"",img:m.img||"",aud:m.aud||"",rep:{w:m.w,t:"Пересланное"},tm:ts,ru:{},created_at:Date.now()};
+  await sb("app_messages","POST",nm);
+  await sb("app_rooms?id=eq."+encodeURIComponent(rid),"PATCH",{cnt:(tc.cnt||0)+1,last:m.t||"Пересланное",lw:uL,typ:{},upd:Date.now()});
+  toast(null,"Переслано","Сообщение отправлено");
+}
+window.nativeNotifAct=async function(act,cid,txt){
+  let c=rms.find(x=>x.id===cid);if(!c)return;
+  if(act==="open"){openChat(c)}
+  else if(act==="read"){rMap[cid]=c.cnt||0;localStorage.setItem("tm_r",JSON.stringify(rMap));renderCL()}
+  else if(act==="mute"){if(!muteList.includes(cid)){muteList.push(cid);localStorage.setItem("tm_m",JSON.stringify(muteList));renderCL();if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList))}}
+  else if(act==="reply"&&txt){cur=c;await pushM({t:txt},txt);cur=null;renderCL()}
+};
 </script>
 </body>
 </html>
