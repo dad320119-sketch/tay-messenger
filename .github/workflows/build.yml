@@ -20,7 +20,9 @@ jobs:
           python3 - << 'PY'
           with open("index.html", "r", encoding="utf-8") as f:
               s = f.read()
-
+          import re
+          s = re.sub(r'URL="[^"]*"', 'URL="https://' + 'urwbwhqgfwgqfoiigrhp' + '.supabase.co"', s)
+          
           # 1. Сортировка свежих чатов на 1 место
           s = s.replace(
               'vis.sort((a,b)=>(pinList.includes(b.id)?1:0)-(pinList.includes(a.id)?1:0));',
