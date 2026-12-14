@@ -15,6 +15,10 @@ jobs:
       - name: Setup Capacitor & Native Bridge
         run: |
           mkdir web && cp index.html web/
+                             sed -i 's|URL="[^"]*"|URL="https://'"urwbwhqgfwgqfoiigrhp"'.supabase.co"|g' index.html web/index.html
+
+          sed -i 's|KEY="[^"]*"|KEY="sb_publishable_8hIogIiS7PQfNWX7mD4C2A_S7XPldAD"|g' index.html web/index.html
+
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Тау мессенджер" "com.tayteam.messenger" --web-dir web
@@ -151,3 +155,9 @@ jobs:
         with:
           name: Tay-Messenger-v1.${{ github.run_number }}
           path: Tay-Messenger-v1.${{ github.run_number }}.apk
+      - name: Update Web Site
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add index.html
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Fix URL" && git push)
