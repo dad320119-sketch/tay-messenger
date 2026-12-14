@@ -1,7 +1,9 @@
 name: Build Tay Messenger APK
-on: [workflow_dispatch, push]
-permissions:
-  contents: write
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,95 +14,114 @@ jobs:
           node-version: 20
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '21'
-      - name: Setup Capacitor & Auto-Fix Web+APK
+          distribution: temurin
+          java-version: 17
+      - name: Setup Capacitor & Android
         run: |
-          if grep -q "fastSrvCheck" index.html; then
-            mkdir -p web && cp index.html web/
-          else
-            mkdir -p web
-            python3 -c '
-          s = open("index.html").read()
-          s = s.replace("\"Authorization\":\"Bearer \"+SB_KEY,", "")
-          s = s.replace("Ошибка сети, проверьте интернет", "Ошибка: \"+(window._sbErr||\"нет связи\")+\"")
-          s = s.replace("async function startDM(u){", "let _dmLock=0;async function startDM(u){if(_dmLock)return;_dmLock=1;setTimeout(()=>_dmLock=0,1500);")
-          s = s.replace("rooms.forEach(c=>{", "let _seenP={};rooms.forEach(c=>{if(c.tp===\"dm\"&&c.pair){if(_seenP[c.pair])return;_seenP[c.pair]=1}")
-          s = s.replace("updTop();swTab(0);", "updTop();setNet(\"con\");setTimeout(()=>{if(netSt===\"con\")setNet(\"upd\")},550);setTimeout(()=>{if(netSt===\"upd\")setNet(\"ok\")},1250);swTab(0);")
-          s = s.replace("bgTm=setInterval(bgPoll,4000);", "bgTm=setInterval(bgPoll,4000);setInterval(fastSrvCheck,1500);")
-          s = s.replace("setInterval(updateNetworkBanner,1000);", "setInterval(updateNetworkBanner,300);")
-          fast_fn = "async function fastSrvCheck(){if(!uLg)return;let sets=await sb(\"app_settings?id=eq.1\");if(!sets||!sets[0])return;srvMinVer=Number(sets[0].min_v||1.0);if(checkAppVer(srvMinVer))return;srvOff=!!sets[0].server_off;let rts=Number(sets[0].restart_ts||0);if(rts>lastRestartHandled){lastRestartHandled=rts;localStorage.setItem(\"tm_last_rst\",String(rts));if(!isDev(uLg)){simRestartUntil=Date.now()+12000;if(curChat)loadMsgs(1);else loadChats();}}updateNetworkBanner();}\n"
-          s = s.replace("async function bgPoll(){", fast_fn + "async function bgPoll(){")
-          anim = "<style>.wrap{animation:wIn .22s ease}@keyframes wIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.msg{animation:mPop .18s ease}@keyframes mPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}.item{transition:transform .12s,background .2s}.item:active{transform:scale(.98)}</style></head>"
-          s = s.replace("</head>", anim)
-          open("index.html", "w").write(s)
-          open("web/index.html", "w").write(s)
-          '
-            git config user.name "TayBot" && git config user.email "bot@tayteam.ru"
-            git add index.html && git commit -m "Auto-update web index.html" && git push
-          fi
+          mkdir -p www
+          cp index.html www/
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Тау мессенджер" "com.tayteam.messenger" --web-dir web
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Тау мессенджер" com.tayteam.messenger --web-dir www
           npx cap add android
-          npx cap sync android
-          python3 -c '
-          from PIL import Image, ImageDraw
-          for d in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
-            img = Image.new("RGBA", (192, 192), (0, 168, 132, 255))
-            draw = ImageDraw.Draw(img)
-            draw.rounded_rectangle([12,12,180,180], radius=40, fill=(0, 229, 255, 255))
-            draw.text((48, 72), "Tay", fill=(11, 20, 26, 255))
-            img.save(f"android/app/src/main/res/{d}/ic_launcher.png")
-            img.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
-          ' || true
-          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>/' android/app/src/main/AndroidManifest.xml
+      - name: Configure Permissions & Native Bridge
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <application|' $MANIFEST
           cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/MainActivity.java
           package com.tayteam.messenger;
           import android.Manifest;
+          import android.app.Activity;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
+          import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebView;
           import androidx.core.app.ActivityCompat;
+          import androidx.core.app.NotificationCompat;
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
+              private ValueCallback<Uri[]> filePathCallback;
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel ch = new NotificationChannel("tay_msg", "Сообщения Tay", NotificationManager.IMPORTANCE_HIGH);
+                      getSystemService(NotificationManager.class).createNotificationChannel(ch);
+                  }
                   WebView wv = getBridge().getWebView();
+                  wv.addJavascriptInterface(new Object() {
+                      @JavascriptInterface
+                      public void reqNotif() {
+                          if (Build.VERSION.SDK_INT >= 33) {
+                              ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+                          }
+                      }
+                      @JavascriptInterface
+                      public void reqMic() {
+                          ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.RECORD_AUDIO}, 102);
+                      }
+                      @JavascriptInterface
+                      public void reqMedia() {
+                          if (Build.VERSION.SDK_INT >= 33) {
+                              ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}, 103);
+                          } else {
+                              ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 103);
+                          }
+                      }
+                      @JavascriptInterface
+                      public void notify(String title, String body) {
+                          NotificationCompat.Builder b = new NotificationCompat.Builder(MainActivity.this, "tay_msg")
+                              .setSmallIcon(android.R.drawable.sym_action_chat)
+                              .setContentTitle(title)
+                              .setContentText(body)
+                              .setPriority(NotificationCompat.PRIORITY_HIGH)
+                              .setAutoCancel(true);
+                          NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                          nm.notify((int) (System.currentTimeMillis() % 10000), b.build());
+                      }
+                  }, "TayNative");
                   wv.setWebChromeClient(new WebChromeClient() {
                       @Override
                       public void onPermissionRequest(final PermissionRequest request) {
                           request.grant(request.getResources());
                       }
+                      @Override
+                      public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> fpCallback, FileChooserParams fileChooserParams) {
+                          if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                          filePathCallback = fpCallback;
+                          Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType("*/*");
+                          intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                          try { startActivityForResult(Intent.createChooser(intent, "Выберите файл"), 1001); }
+                          catch (Exception e) { filePathCallback = null; return false; }
+                          return true;
+                      }
                   });
+              }
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  if (requestCode == 1001 && filePathCallback != null) {
+                      Uri[] results = (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
+                      filePathCallback.onReceiveValue(results);
+                      filePathCallback = null;
+                  } else { super.onActivityResult(requestCode, resultCode, data); }
               }
           }
           EOF
-      - name: Set Version
-        run: |
-          VER_CODE=$((10 + ${{ github.run_number }}))
-          VER_NAME="1.${{ github.run_number }}"
-          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $VER_CODE/g" android/app/build.gradle
-          sed -i "s/versionName \"1.0\"/versionName \"$VER_NAME\"/g" android/app/build.gradle
-      - uses: actions/cache@v4
-        with:
-          path: android/tayteam.keystore
-          key: tayteam-permanent-keystore-v1
-      - name: Generate Keystore if missing
-        run: |
-          if [ ! -f android/tayteam.keystore ]; then
-            keytool -genkeypair -v -keystore android/tayteam.keystore -alias taykey -keyalg RSA -keysize 2048 -validity 10000 -storepass tayteam123 -keypass tayteam123 -dname "CN=TayTeam, OU=Dev, O=TayTeam, L=Vladivostok, S=Primorsky, C=RU"
-          fi
-      - name: Build & Rename APK
+      - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$PWD/tayteam.keystore -Pandroid.injected.signing.store.password=tayteam123 -Pandroid.injected.signing.key.alias=taykey -Pandroid.injected.signing.key.password=tayteam123
-          cp app/build/outputs/apk/release/app-release.apk ../Tay-Messenger-v1.${{ github.run_number }}.apk
+          ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Tay-Messenger-v1.${{ github.run_number }}
-          path: Tay-Messenger-v1.${{ github.run_number }}.apk
+          name: TayMessenger-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
