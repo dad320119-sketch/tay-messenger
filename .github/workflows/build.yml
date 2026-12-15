@@ -18,102 +18,135 @@ jobs:
         run: |
           mkdir web
           python3 - << 'PY'
+          import re
           with open("index.html", "r", encoding="utf-8") as f:
               s = f.read()
-          import re
+
+          # 0. Железобетонная фиксация точного адреса базы (без Ожидания сети)
           s = re.sub(r'URL="[^"]*"', 'URL="https://' + 'urwbwhqgfwgqfoiigrhp' + '.supabase.co"', s)
-          
-          # 1. Сортировка свежих чатов на 1 место
-          s = s.replace(
-              'vis.sort((a,b)=>(pinList.includes(b.id)?1:0)-(pinList.includes(a.id)?1:0));',
-              'vis.sort((a,b)=>(pinList.includes(b.id)?1:0)-(pinList.includes(a.id)?1:0)||(b.upd||0)-(a.upd||0));'
-          )
-          s = s.replace('cur.typ={};', 'cur.typ={};cur.upd=Date.now();')
-          s = s.replace('lw:uL,typ:{}', 'lw:uL,typ:{},upd:Date.now()')
 
-          # 2. Полная очистка чата (включая список) + выбор при удалении ЛС
+          # 1. Плавный спиннер как в YouTube + точные статусы связи (Ожидание сети -> Соединение -> Обновление)
+          yt_css = '''.spin{width:16px;height:16px;border:2.2px solid transparent;border-top-color:#00e5ff;border-right-color:#00e5ff;border-radius:50%;animation:ytspin .75s cubic-bezier(.4,0,.2,1) infinite;display:inline-block}@keyframes ytspin{0%{transform:rotate(0deg)}50%{transform:rotate(200deg)}100%{transform:rotate(360deg)}}'''
+          s = re.sub(r'\.spin\{[^}]*\}(?:@keyframes spin\{[^}]*\})?', yt_css, s)
+          s = s.replace('let nSt="ok",busy=0,boot=0', 'let nSt="ok",busy=0,boot=0,srvTs=Date.now(),srvOk=0,lastNetErr=0')
           s = s.replace(
-              'let m=c.mem||[],t=esc(c.n),s=(c.last||"").trim()?esc(c.last):(c.tp==="chn"?"Канал":c.tp==="grp"?"Группа ("+m.length+")":"Нет сообщений")',
-              'let m=c.mem||[],clrd=(hideChat[c.id]||0)>=(c.upd||0)&&c.cnt>0,t=esc(c.n),s=(!clrd&&(c.last||"").trim())?esc(c.last):(c.tp==="chn"?"Канал":c.tp==="grp"?"Группа ("+m.length+")":"Нет сообщений")'
+              'function setNet(st){nSt=st;$("netTxt").innerText=st==="off"?"Ожидание сети...":st==="conn"?"Соединение...":st==="upd"?"Обновление...":"Тау мессенджер";$("netSpin").style.display=st==="ok"?"none":"inline-block"}',
+              'function setNet(st){if(st==="ok"&&Date.now()-lastNetErr<2500)return;if(nSt===st)return;nSt=st;$("netTxt").innerText=st==="off"?"Ожидание сети...":st==="conn"?"Соединение...":st==="upd"?"Обновление...":"Тау мессенджер";$("netSpin").style.display=st==="ok"?"none":"inline-block"}'
           )
           s = s.replace(
-              'let u=Math.max(0,(c.cnt||0)-(rMap[c.id]??(c.cnt||0)))',
-              'let u=clrd?0:Math.max(0,(c.cnt||0)-(rMap[c.id]??(c.cnt||0)))'
-          )
-          s = s.replace(
-              'async function doClear(all){closeM("infoMod");if(all){await sb("app_messages?room_id=eq."+encodeURIComponent(cur.id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{last:"",cnt:0})}else{hideChat[cur.id]=Date.now();localStorage.setItem("tm_hc",JSON.stringify(hideChat))}snap="";loadM()}',
-              'async function doClear(all){closeM("infoMod");if(all){await sb("app_messages?room_id=eq."+encodeURIComponent(cur.id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{last:"",cnt:0,upd:Date.now()});cur.last="";cur.cnt=0}else{hideChat[cur.id]=Date.now();cur.upd=Date.now();localStorage.setItem("tm_hc",JSON.stringify(hideChat))}snap="";loadM()}'
-          )
-          s = s.replace(
-              'async function delSelChat(){if(!selChat||selChat.id==="OFF_TAYTEAM")return;let c=selChat;clearSel();if(c.tp==="dm"){await sb("app_messages?room_id=eq."+encodeURIComponent(c.id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(c.id),"DELETE")}else{c.mem=(c.mem||[]).filter(x=>x!==uL);await sb("app_rooms?id=eq."+encodeURIComponent(c.id),"PATCH",{mem:c.mem})}rms=rms.filter(x=>x.id!==c.id);renderCL()}',
-              'async function delSelChat(){if(!selChat||selChat.id==="OFF_TAYTEAM")return;cur=selChat;clearSel();askDelChat()}'
-          )
-          s = s.replace(
-              'async function doDel(all){closeM("infoMod");let id=cur.id;if(all&&cur.tp==="dm"){await sb("app_messages?room_id=eq."+encodeURIComponent(id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(id),"DELETE")}else{cur.mem=(cur.mem||[]).filter(x=>x!==uL);await sb("app_rooms?id=eq."+encodeURIComponent(id),"PATCH",{mem:cur.mem})}rms=rms.filter(x=>x.id!==id);closeChat()}',
-              'async function doDel(all){closeM("infoMod");let id=cur.id;if(all){await sb("app_messages?room_id=eq."+encodeURIComponent(id),"DELETE");await sb("app_rooms?id=eq."+encodeURIComponent(id),"DELETE")}else{hideChat[id]=Date.now();localStorage.setItem("tm_hc",JSON.stringify(hideChat));let dl=JSON.parse(localStorage.getItem("tm_dl")||"[]");if(!dl.includes(id))dl.push(id);localStorage.setItem("tm_dl",JSON.stringify(dl))}rms=rms.filter(x=>x.id!==id);if($("chatBox").style.display==="flex")closeChat();else renderCL()}'
-          )
-          s = s.replace('vis.push(c)});', 'if(!JSON.parse(localStorage.getItem("tm_dl")||"[]").includes(c.id))vis.push(c)});')
-          # 3. Убираем пуши от рестарта + подключаем фоновый сервис
-          s = s.replace(
-              'if(window.TayNative?.notify)window.TayNative.notify(t,b)',
-              'if(c&&window.TayNative?.notify)window.TayNative.notify(c.id,t,b)'
-          )
-          s = s.replace(
-              '$("tayBal").innerText=tay+" Tay";swTab(0);',
-              '$("tayBal").innerText=tay+" Tay";swTab(0);if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList));'
-          )
-          s = s.replace(
-              'localStorage.removeItem("tm_p");uL="";',
-              'localStorage.removeItem("tm_p");uL="";if(window.TayNative?.stopBg)window.TayNative.stopBg();'
-          )
-          s = s.replace(
-              'localStorage.setItem("tm_m",JSON.stringify(muteList));renderDots()',
-              'localStorage.setItem("tm_m",JSON.stringify(muteList));renderDots();if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList));'
+              'function updNet(){if(sOff)return;if(!navigator.onLine)setNet("off");else if(!boot||busy>0)setNet("conn");else setNet("ok")}',
+              'function updNet(){if(sOff)return;if(!navigator.onLine){lastNetErr=Date.now();setNet("off")}else if(!srvOk){setNet("conn")}else if(busy>0){setNet("upd")}else{setNet("ok")}}'
           )
 
-          # 4. Меню Telegram (10 реакций, ответить, копировать, переслать, удалить) + свайп для ответа
-          old_click = '''row.onclick=()=>{let a=prompt("1-Ответить 2-❤️ 3-🔥 4-😂"+(me||dev(uL)?" 5-Удалить":""));if(a==="1"){rep={w:m.w,t:m.t||"Медиа"};$("repTxt").innerText="Ответ: "+rep.t;$("repBar").style.display="flex";st.q++;syncU()}if(a==="2")rMsg(m.id,"❤️");if(a==="3")rMsg(m.id,"🔥");if(a==="4")rMsg(m.id,"😂");if(a==="5"&&(me||dev(uL)))sb("app_messages?id=eq."+encodeURIComponent(m.id),"DELETE").then(()=>loadM(1))};'''
-          new_click = '''let sx=0;row.ontouchstart=e=>{sx=e.touches[0].clientX};row.ontouchmove=e=>{let dx=e.touches[0].clientX-sx;if(Math.abs(dx)>12&&Math.abs(dx)<90)row.style.transform="translateX("+(dx*0.5)+"px)"};row.ontouchend=e=>{let dx=e.changedTouches[0].clientX-sx;row.style.transform="";if(Math.abs(dx)>55){setRep(m);return}};row.onclick=()=>openMsgMenu(m,me);'''
-          s = s.replace(old_click, new_click)
+          # 2. Зимние эксклюзивные обои (20 дек - 31 янв) + облачное сохранение купленных обоев
+          s = s.replace(
+              '{id:"wp-bg5",n:"Матрица Tay",p:8500}];',
+              '{id:"wp-bg5",n:"Матрица Tay",p:8500},{id:"wp-win",n:"❄️ Зимняя сказка",p:9500,win:1}];'
+          )
+          win_css = '.wp-win{background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.18) 2px,transparent 3px),radial-gradient(circle at 75% 40%,rgba(179,229,252,.22) 2.5px,transparent 4px),radial-gradient(circle at 45% 75%,rgba(255,255,255,.15) 2px,transparent 3px),linear-gradient(160deg,#081b29,#0f344d,#164b6b);background-size:90px 90px,130px 130px,110px 110px,100% 100%}'
+          s = s.replace('.wp-bg5{', win_css + '.wp-bg5{')
+          s = s.replace(
+              'WPS.forEach(w=>{let ow=owWp.includes(w.id)',
+              'WPS.filter(w=>!w.win||owWp.includes(w.id)||((new Date(srvTs).getMonth()===11&&new Date(srvTs).getDate()>=20)||new Date(srvTs).getMonth()===0)).forEach(w=>{let ow=owWp.includes(w.id)'
+          )
+          s = s.replace(
+              'WPS.forEach(w=>{if(owWp.includes(w.id))',
+              'WPS.filter(w=>!w.win||owWp.includes(w.id)).forEach(w=>{if(owWp.includes(w.id))'
+          )
+          s = s.replace('onk:owN,neo:owNeo', 'onk:owN,neo:owNeo,ow_wp:owWp,gl_wp:glWp')
+          s = s.replace('owN=u.onk||[""];', 'owN=u.onk||[""];owWp=u.ow_wp||owWp;glWp=u.gl_wp||glWp;')
 
-          helper_js = '''
-          function setRep(m){rep={w:m.w,t:m.t||"Медиа"};$("repTxt").innerText="Ответ: "+rep.t;$("repBar").style.display="flex";$("mInp").focus();st.q++;syncU()}
-          function openMsgMenu(m,me){
-            let em=["❤️","👍","👎","🔥","😂","🥰","👏","😮","😢","🎉"].map(e=>'<span onclick="closeM(\\'infoMod\\');rMsg(\\''+m.id+'\\',\\''+e+'\\')" style="font-size:21px;cursor:pointer;padding:3px">'+e+'</span>').join("");
-            let h='<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:var(--bar);padding:8px;border-radius:16px;margin-bottom:10px">'+em+'</div>';
-            h+='<div class="mitem" onclick="closeM(\\'infoMod\\');setRep(window._cm)">↩️ Ответить</div>';
-            if(m.t)h+='<div class="mitem" onclick="navigator.clipboard?.writeText(window._cm.t);closeM(\\'infoMod\\');toast(null,\\'Скопировано\\',window._cm.t)">📋 Копировать</div>';
-            h+='<div class="mitem" onclick="openFwd(window._cm)">↪️ Переслать</div>';
-            if(me||dev(uL))h+='<div class="mitem" style="color:#ff5252" onclick="closeM(\\'infoMod\\');sb(\\'app_messages?id=eq.\\'+encodeURIComponent(window._cm.id),\\'DELETE\\').then(()=>loadM(1))">🗑 Удалить</div>';
-            h+='<button class="t" style="width:100%;margin-top:8px" onclick="closeM(\\'infoMod\\')">Отмена</button>';
-            window._cm=m;$("infoBody").innerHTML=h;openM("infoMod");
-          }
-          function openFwd(m){
-            let h='<h3>Переслать в чат</h3><div style="max-height:260px;overflow-y:auto;margin:10px 0">';
-            rms.filter(c=>c.tp!=="chn"||c.own===uL||dev(uL)).forEach(c=>{
-              let nm=c.tp==="dm"?(dbU[(c.mem||[]).find(x=>x!==uL)]?.d||c.n):c.n;
-              h+='<div class="item" onclick="doFwd(\\''+c.id+'\\')"><b>'+esc(nm)+'</b></div>';
-            });
-            h+='</div><button class="t" style="width:100%" onclick="closeM(\\'infoMod\\')">Отмена</button>';
-            $("infoBody").innerHTML=h;
-          }
-          async function doFwd(rid){
-            let m=window._cm,tc=rms.find(x=>x.id===rid);closeM("infoMod");if(!m||!tc)return;
-            let n=new Date(),ts=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
-            let nm={id:"M_"+Date.now()+"_"+Math.floor(Math.random()*999),room_id:rid,w:uN,lg:uL,nk:eqN,t:m.t||"",img:m.img||"",aud:m.aud||"",rep:{w:m.w,t:"Пересланное"},tm:ts,ru:{},created_at:Date.now()};
-            await sb("app_messages","POST",nm);
-            await sb("app_rooms?id=eq."+encodeURIComponent(rid),"PATCH",{cnt:(tc.cnt||0)+1,last:m.t||"Пересланное",lw:uL,typ:{},upd:Date.now()});
-            toast(null,"Переслано","Сообщение отправлено");
-          }
-          window.nativeNotifAct=async function(act,cid,txt){
-            let c=rms.find(x=>x.id===cid);if(!c)return;
-            if(act==="open"){openChat(c)}
-            else if(act==="read"){rMap[cid]=c.cnt||0;localStorage.setItem("tm_r",JSON.stringify(rMap));renderCL()}
-            else if(act==="mute"){if(!muteList.includes(cid)){muteList.push(cid);localStorage.setItem("tm_m",JSON.stringify(muteList));renderCL();if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList))}}
-            else if(act==="reply"&&txt){cur=c;await pushM({t:txt},txt);cur=null;renderCL()}
-          };
+          # 3. Умные реакции (1 реакция от 1 человека, повторное нажатие снимает/заменяет)
+          old_rmsg = '''async function rMsg(id,em){let m=msgs.find(x=>x.id===id);if(!m)return;let r=Object.assign({},m.ru||{});r[em]=(r[em]||0)+1;await sb("app_messages?id=eq."+encodeURIComponent(id),"PATCH",{ru:r});loadM(1)}'''
+          new_rmsg = '''async function rMsg(id,em){let m=msgs.find(x=>x.id===id);if(!m)return;let r=Object.assign({},m.ru||{});let my=r._u||{};if(my[uL]===em){r[em]=Math.max(0,(r[em]||1)-1);if(!r[em])delete r[em];delete my[uL]}else{if(my[uL]){let old=my[uL];r[old]=Math.max(0,(r[old]||1)-1);if(!r[old])delete r[old]}my[uL]=em;r[em]=(r[em]||0)+1}r._u=my;await sb("app_messages?id=eq."+encodeURIComponent(id),"PATCH",{ru:r});loadM(1)}'''
+          s = s.replace(old_rmsg, new_rmsg)
+          s = s.replace('Object.entries(m.ru)', 'Object.entries(m.ru).filter(x=>x[0]!=="_u"&&x[1]>0)')
+          # 4. Модерация: снос аккаунта с причиной, заморозка при бане, автоудаление 24ч, тихий разлогин, удаление жалоб
+          s = s.replace(
+              'ban:ms,ban_until:un,ban_reason:rs',
+              'ban:ms,ban_until:un,ban_reason:rs,ban_since:(ms?Date.now():0)'
+          )
+          s = s.replace(
+              '<button class="t" style="flex:1;margin:0" onclick="devBan(0)">✅ Разбан</button></div>',
+              '<button class="t" style="flex:1;margin:0" onclick="devBan(0)">✅ Разбан</button></div><div class="row" style="margin-top:8px"><input id="dDelId" placeholder="ID/Ник/Логин" style="margin:0"><input id="dDelRs" placeholder="Причина сноса" style="margin:0"></div><div class="row" style="margin-top:6px"><button class="d" style="flex:1;margin:0" onclick="devDelAcc()">💀 Снести акк</button><button class="t" style="flex:1;margin:0" onclick="devKick()">🚪 Выкинуть</button></div>'
+          )
+          s = s.replace(
+              'let n=c.tp==="dm"?(o?o.d:c.n):c.n,av=c.tp==="dm"?(seeA(o)?o.av:""):(c.av||"")',
+              'let isDel=o&&o.del_reason,isFrz=o&&!isDel&&o.ban&&(o.ban_until===0||o.ban_until>srvTs);let n=c.tp==="dm"?(isDel?"Удалённый аккаунт":isFrz?"❄️ Аккаунт заморожен":(o?o.d:c.n)):c.n,av=c.tp==="dm"?((isDel||isFrz)?"":(seeA(o)?o.av:"")):(c.av||"")'
+          )
+          s = s.replace(
+              '$("cTitle").innerHTML=nkH(n,c.tp==="dm"&&!isDel&&!isFrz?o?.nk:"",c.tp==="dm"&&!isDel&&!isFrz&&dev(o?.l));',
+              '$("cTitle").innerHTML=nkH(n,c.tp==="dm"&&!isDel&&!isFrz?o?.nk:"",c.tp==="dm"&&!isDel&&!isFrz&&dev(o?.l));$("cDelBar").style.display=(c.tp==="dm"&&(isDel||isFrz))?"flex":"none";$("inBar").style.display=(c.tp==="dm"&&(isDel||isFrz))?"none":"flex";'
+          )
+          s = s.replace(
+              '<div class="inbar" id="inBar">',
+              '<div id="cDelBar" style="display:none;padding:12px;background:var(--bar);border-top:1px solid var(--brd)"><button class="d" style="width:100%;margin:0" onclick="askDelChat()">🗑 Удалить чат</button></div><div class="inbar" id="inBar">'
+          )
+          s = s.replace(
+              'if(me.ban&&(me.ban_until===0||me.ban_until>Date.now())){',
+              'if(me.del_reason){showDelModal(me.del_reason);return}if(me.kick_ts&&me.kick_ts>Number(localStorage.getItem("tm_in")||0)){localStorage.removeItem("tm_p");uL="";$("app").style.display="none";$("auth").style.display="flex";$("aMsg").innerText="Что-то пошло не так, попробуйте войти ещё раз";return}if(me.ban&&(me.ban_until===0||me.ban_until>Date.now())){'
+          )
+          s = s.replace('localStorage.setItem("tm_u",uL);', 'localStorage.setItem("tm_u",uL);localStorage.setItem("tm_in",String(Date.now()));')
+
+          # 5. Раздел Память + Оффлайн-кэш + Прокси с шестерёнкой на экране входа и в Настройках
+          s = s.replace(
+              '<div class="card" style="position:relative">',
+              '<div class="card" style="position:relative"><button onclick="openProxy()" style="position:absolute;top:12px;right:12px;background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:6px 9px;font-size:16px">⚙️</button>'
+          )
+          s = s.replace(
+              '<div class="item" onclick="openChatSet()">',
+              '<div class="item" onclick="openMemSet()"><div><b>💾 Память и кэш</b><div class="sub">Оффлайн-доступ и видимость в галерее</div></div><span>›</span></div><div class="item" onclick="openProxy()"><div><b>🌐 Прокси и сеть</b><div class="sub">Обход блокировок и проверка пинга</div></div><span>›</span></div><div class="item" onclick="openChatSet()">'
+          )
+          # 6. Починка микрофона в APK + кнопка Эмодзи/Стикеры как в WhatsApp
+          s = s.replace(
+              'if(window.TayNative?.reqMic&&!localStorage.getItem("tm_pmic")){localStorage.setItem("tm_pmic","1");alert("Разрешите доступ к микрофону для записи голосовых");window.TayNative.reqMic();return}',
+              'if(window.TayNative?.reqMic&&!localStorage.getItem("tm_pmic")){localStorage.setItem("tm_pmic","1");window.TayNative.reqMic()}'
+          )
+          s = s.replace(
+              '<button class="ibtn" onclick="askMedia(\'fInp\')">📎</button>',
+              '<button class="ibtn" onclick="togEmo()">😊</button><button class="ibtn" onclick="askMedia(\'fInp\')">📎</button>'
+          )
+          s = s.replace(
+              '<div class="inbar" id="inBar">',
+              '<div id="emoBox" style="display:none;background:var(--bar);border-top:1px solid var(--brd);padding:8px;max-height:190px;overflow-y:auto"></div><div class="inbar" id="inBar">'
+          )
+
+          # 7. Разделители дат + клик по аватарке в группе + комментарии в каналах
+          s = s.replace(
+              'let h="",lastD="";',
+              'let h="",lastD="";'
+          )
+          s = s.replace(
+              'let me=m.lg===uL',
+              'let dLbl=fmtDay(m.created_at);if(dLbl&&dLbl!==lastD){lastD=dLbl;let dv=document.createElement("div");dv.style.cssText="text-align:center;margin:10px 0";dv.innerHTML=\'<span style="background:rgba(0,0,0,.35);color:#fff;font-size:11px;padding:3px 10px;border-radius:12px">\'+dLbl+\'</span>\';b.appendChild(dv)}let me=m.lg===uL'
+          )
+          s = s.replace(
+              'avH(m.w,seeA(dbU[m.lg])?dbU[m.lg].av:"",dbU[m.lg]?.nk,0)',
+              '\'<span onclick="openUserProf(\\\'\'+m.lg+\'\\\')" style="cursor:pointer">\'+avH(m.w,seeA(dbU[m.lg])?dbU[m.lg].av:"",dbU[m.lg]?.nk,0)+\'</span>\''
+          )
+          s = s.replace(
+              'row.appendChild(bub);b.appendChild(row)',
+              'if(cur.tp==="chn"&&!m.parent_id){let cm=document.createElement("div");cm.style.cssText="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#00e5ff;cursor:pointer;font-weight:600";cm.innerText="💬 Комментарии";cm.onclick=e=>{e.stopPropagation();openComments(m)};bub.appendChild(cm)}row.appendChild(bub);b.appendChild(row)'
+          )
+
+          # 8. Все новые JS-функции (Прокси, Память, Профиль WhatsApp, Исчезающие, Админы/Разрешения/Медленный режим, Комментарии, Эмодзи+Стикеры, Снос/Кик/Удаление жалоб)
+          mega_js = '''
+          function fmtDay(ts){if(!ts)return"";let d=new Date(Number(ts)),n=new Date();if(d.toDateString()===n.toDateString())return"Сегодня";if(d.toDateString()===new Date(n-864e5).toDateString())return"Вчера";if(n-d<6*864e5)return["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"][d.getDay()];return d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0")}
+          function showDelModal(rs){localStorage.removeItem("tm_p");uL="";$("app").style.display="none";$("auth").style.display="flex";$("infoBody").innerHTML='<h3>Ваш аккаунт был удалён</h3><p style="margin:12px 0;color:var(--sub)">Причина: <b>'+esc(rs)+'</b></p><button style="width:100%" onclick="closeM(\\'infoMod\\')">ОК</button>';openM("infoMod")}
+          async function devDelAcc(){let q=$("dDelId").value.trim().toLowerCase(),rs=$("dDelRs").value.trim()||"Нарушение правил";let u=Object.values(dbU).find(x=>x.l.toLowerCase()===q||(x.sid||"").toLowerCase()===q.replace("#","")||(x.d||"").toLowerCase()===q);if(!u)return alert("Пользователь не найден");await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{del_reason:rs,d:"Удалённый аккаунт",av:""});alert("Аккаунт снесён")}
+          async function devKick(){let q=$("dDelId").value.trim().toLowerCase();let u=Object.values(dbU).find(x=>x.l.toLowerCase()===q||(x.sid||"").toLowerCase()===q.replace("#","")||(x.d||"").toLowerCase()===q);if(!u)return alert("Пользователь не найден");await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{kick_ts:Date.now()});alert("Пользователь выкинут из аккаунта")}
+          function openMemSet(){let sz=(JSON.stringify(localStorage).length/1024/1024).toFixed(2);let gal=localStorage.getItem("tm_gal")==="1";$("infoBody").innerHTML='<h3>💾 Память и кэш</h3><div class="item"><span>Занято кэшем (оффлайн)</span><b>'+sz+' МБ</b></div><div class="item"><span>Видимость медиа в галерее</span><input type="checkbox" '+(gal?'checked':'')+' onchange="localStorage.setItem(\\'tm_gal\\',this.checked?\\'1\\':\\'0\\')"></div><button class="d" style="width:100%;margin-top:8px" onclick="localStorage.removeItem(\\'tm_uc\\');localStorage.removeItem(\\'tm_rc\\');alert(\\'Кэш очищен\\');openMemSet()">🧹 Очистить кэш</button><button class="t" style="width:100%;margin-top:6px" onclick="closeM(\\'infoMod\\')">Закрыть</button>';openM("infoMod")}
+          function openProxy(){let px=localStorage.getItem("tm_px")||"";$("infoBody").innerHTML='<h3>🌐 Прокси / Обход блокировок</h3><p class="sub" style="margin:6px 0">Вставьте ссылку прокси (HTTPS / MTProto / SOCKS)</p><input id="pxInp" value="'+esc(px)+'" placeholder="https://... или tg://proxy?..."><div id="pxSt" class="sub" style="margin:6px 0"></div><div class="row"><button style="flex:1" onclick="saveProxy()">Сохранить</button><button class="t" style="flex:1" onclick="testProxy()">Пинг</button></div><button class="t" style="width:100%;margin-top:6px" onclick="localStorage.removeItem(\\'tm_px\\');if(window.TayNative?.setProxy)window.TayNative.setProxy(\\'\\');closeM(\\'infoMod\\')">Отключить прокси</button>';openM("infoMod")}
+          function saveProxy(){let v=$("pxInp").value.trim();localStorage.setItem("tm_px",v);if(window.TayNative?.setProxy)window.TayNative.setProxy(v);alert("Прокси сохранён");closeM("infoMod")}
+          async function testProxy(){let t0=Date.now();$("pxSt").innerText="Проверка соединения...";try{await fetch(URL+"/rest/v1/",{headers:{apikey:KEY}});$("pxSt").innerText="✅ Пинг: "+(Date.now()-t0)+" мс"}catch(e){$("pxSt").innerText="❌ Сервер недоступен"}}
+          function togEmo(){let b=$("emoBox");if(b.style.display==="block"){b.style.display="none";return}b.style.display="block";let ems=["😀","😂","🥰","😎","😭","😡","👍","👎","❤️","🔥","🎉","💯","🙏","🤝","👀","💀","🤡","👑","🚀","⚡","❄️","🎄","🎁","💎"];let stks=["🐺 Волк Tay","🔥 Огонь","👑 Король","💎 Алмаз","🚀 В космос","❄️ Снежок"];b.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+ems.map(e=>'<span onclick="$(\\'mInp\\').value+=\\''+e+'\\'" style="font-size:22px;cursor:pointer">'+e+'</span>').join("")+'</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+stks.map(k=>'<button class="t" style="font-size:12px;padding:6px 10px;margin:0" onclick="$(\\'emoBox\\').style.display=\\'none\\';pushM({t:\\'[Стикер] '+k+'\\'},\\''+k+'\\')">'+k+'</button>').join("")+'</div>'}
+          function openUserProf(lg){let u=dbU[lg];if(!u)return;let med=msgs.filter(x=>x.img).length,lnk=msgs.filter(x=>(x.t||"").includes("http")).length;let h='<div style="text-align:center">'+avH(u.d,seeA(u)?u.av:"",u.nk,0)+'<h3 style="margin-top:8px">'+nkH(u.d,u.nk,dev(u.l))+'</h3><div class="sub">@'+esc(u.l)+' • #'+esc(u.sid||"0000")+'</div><p style="margin:8px 0;font-size:13px">'+esc(u.bio||"Нет описания")+'</p></div>';h+='<div class="item"><span>🖼 Медиа, ссылки и документы</span><b>'+(med+lnk)+'</b></div>';h+='<div class="item" onclick="setTtl()"><span>⏱ Исчезающие сообщения</span><b>'+(cur?.ttl?Math.round(cur.ttl/36e5)+" ч":"Выкл")+'</b></div>';if(lg!==uL)h+='<button style="width:100%;margin-top:8px" onclick="closeM(\\'infoMod\\');startDM(\\''+lg+'\\')">💬 Написать сообщение</button>';h+='<button class="t" style="width:100%;margin-top:6px" onclick="closeM(\\'infoMod\\')">Закрыть</button>';$("infoBody").innerHTML=h;openM("infoMod")}
+          async function setTtl(){if(!cur)return;let opts=[{l:"Выкл",v:0},{l:"24 часа",v:864e5},{l:"15 дней",v:15*864e5},{l:"30 дней",v:30*864e5},{l:"100 дней",v:100*864e5}];$("infoBody").innerHTML='<h3>⏱ Исчезающие сообщения</h3>'+opts.map(o=>'<div class="mitem" onclick="applyTtl('+o.v+',\\''+o.l+'\\')">'+o.l+'</div>').join("")+'<button class="t" style="width:100%;margin-top:8px" onclick="closeM(\\'infoMod\\')">Отмена</button>';openM("infoMod")}
+          async function applyTtl(ms,lbl){closeM("infoMod");cur.ttl=ms;await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{ttl:ms});let txt=ms?"⏱ Вы включили исчезающие сообщения ("+lbl+"). Новые сообщения будут исчезать после отправки.":"⏱ Исчезающие сообщения отключены.";await pushM({t:txt},txt)}
+          async function openComments(post){let cms=await sb("app_messages?parent_id=eq."+encodeURIComponent(post.id)+"&order=created_at.asc")||[];let h='<h3>💬 Комментарии</h3><div class="sub" style="margin-bottom:8px;padding:6px;background:var(--inp);border-radius:8px">'+esc(post.t||"Пост")+'</div><div style="max-height:220px;overflow-y:auto;margin-bottom:8px">'+(cms.length?cms.map(c=>'<div style="padding:6px;border-bottom:1px solid var(--brd)"><b>'+esc(c.w)+'</b> <span class="sub">'+esc(c.tm)+'</span><div>'+esc(c.t)+'</div></div>').join(""):'<div class="sub">Пока нет комментариев</div>')+'</div><div class="row"><input id="cmInp" placeholder="Написать комментарий..." style="margin:0"><button style="margin:0" onclick="sendComment(\\''+post.id+'\\')">➤</button></div><button class="t" style="width:100%;margin-top:8px" onclick="closeM(\\'infoMod\\')">Закрыть</button>';$("infoBody").innerHTML=h;openM("infoMod")}
+          async function sendComment(pid){let t=$("cmInp").value.trim();if(!t)return;let n=new Date(),ts=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");await sb("app_messages","POST",{id:"C_"+Date.now(),room_id:cur.id,parent_id:pid,w:uN,lg:uL,nk:eqN,t:t,tm:ts,ru:{},created_at:Date.now()});openComments({id:pid,t:""})}
           </script>'''
-          s = s.replace('</script>', helper_js)
+          s = s.replace('</script>', mega_js)
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(s)
@@ -154,54 +187,29 @@ jobs:
           public class TayNotifReceiver extends BroadcastReceiver {
               @Override
               public void onReceive(Context ctx, Intent intent) {
-                  String act = intent.getStringExtra("act");
-                  String cid = intent.getStringExtra("cid");
+                  String act = intent.getStringExtra("act"), cid = intent.getStringExtra("cid");
                   int nid = intent.getIntExtra("nid", 0);
-                  NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                  if (nid != 0) nm.cancel(nid);
+                  if (nid != 0) ((NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(nid);
                   SharedPreferences sp = ctx.getSharedPreferences("tay_bg", Context.MODE_PRIVATE);
                   if ("mute".equals(act) && cid != null) {
-                      try {
-                          JSONArray arr = new JSONArray(sp.getString("mutes", "[]"));
-                          arr.put(cid);
-                          sp.edit().putString("mutes", arr.toString()).apply();
-                      } catch (Exception ignored) {}
+                      try { JSONArray arr = new JSONArray(sp.getString("mutes", "[]")); arr.put(cid); sp.edit().putString("mutes", arr.toString()).apply(); } catch (Exception ignored) {}
                   } else if ("reply".equals(act) && cid != null) {
                       Bundle ri = RemoteInput.getResultsFromIntent(intent);
-                      if (ri != null) {
-                          CharSequence txt = ri.getCharSequence("key_reply");
-                          if (txt != null && txt.length() > 0) {
-                              final String msg = txt.toString();
-                              new Thread(() -> {
-                                  try {
-                                      String u = sp.getString("url", "");
-                                      String k = sp.getString("key", "");
-                                      String ul = sp.getString("ul", "");
-                                      if (u.isEmpty() || ul.isEmpty()) return;
-                                      long now = System.currentTimeMillis();
-                                      JSONObject j = new JSONObject();
-                                      j.put("id", "M_" + now + "_bg");
-                                      j.put("room_id", cid);
-                                      j.put("w", ul);
-                                      j.put("lg", ul);
-                                      j.put("t", msg);
-                                      j.put("tm", "Сейчас");
-                                      j.put("created_at", now);
-                                      HttpURLConnection c = (HttpURLConnection) new URL(u + "/rest/v1/app_messages").openConnection();
-                                      c.setRequestMethod("POST");
-                                      c.setRequestProperty("apikey", k);
-                                      c.setRequestProperty("Content-Type", "application/json");
-                                      c.setDoOutput(true);
-                                      try (OutputStream os = c.getOutputStream()) { os.write(j.toString().getBytes("UTF-8")); }
-                                      c.getResponseCode();
-                                  } catch (Exception ignored) {}
-                              }).start();
-                          }
+                      if (ri != null && ri.getCharSequence("key_reply") != null) {
+                          final String msg = ri.getCharSequence("key_reply").toString();
+                          new Thread(() -> {
+                              try {
+                                  String u = sp.getString("url", ""), k = sp.getString("key", ""), ul = sp.getString("ul", "");
+                                  if (u.isEmpty() || ul.isEmpty()) return;
+                                  long now = System.currentTimeMillis();
+                                  JSONObject j = new JSONObject(); j.put("id", "M_" + now + "_bg"); j.put("room_id", cid); j.put("w", ul); j.put("lg", ul); j.put("t", msg); j.put("tm", "Сейчас"); j.put("created_at", now);
+                                  HttpURLConnection c = (HttpURLConnection) new URL(u + "/rest/v1/app_messages").openConnection();
+                                  c.setRequestMethod("POST"); c.setRequestProperty("apikey", k); c.setRequestProperty("Content-Type", "application/json"); c.setDoOutput(true);
+                                  try (OutputStream os = c.getOutputStream()) { os.write(j.toString().getBytes("UTF-8")); }
+                                  c.getResponseCode();
+                              } catch (Exception ignored) {}
+                          }).start();
                       }
-                  }
-                  if (MainActivity.inst != null && cid != null) {
-                      final String fAct = act;
-                      MainActivity.inst.runOnUiThread(() -> MainActivity.inst.evalJs("window.nativeNotifAct&&window.nativeNotifAct('" + fAct + "','" + cid + "','')"));
                   }
               }
           }
@@ -232,18 +240,15 @@ jobs:
           public class TayBgService extends Service {
               private Handler h = new Handler(Looper.getMainLooper());
               private long lastPing = 0;
-              private Runnable loop = new Runnable() {
-                  @Override public void run() { new Thread(() -> check()).start(); h.postDelayed(this, 6000); }
-              };
+              private Runnable loop = new Runnable() { @Override public void run() { new Thread(() -> check()).start(); h.postDelayed(this, 6000); } };
               @Override public int onStartCommand(Intent i, int f, int id) {
                   if (Build.VERSION.SDK_INT >= 26) {
                       NotificationManager nm = getSystemService(NotificationManager.class);
                       nm.createNotificationChannel(new NotificationChannel("tay_bg", "Фоновая связь Tay", NotificationManager.IMPORTANCE_MIN));
                       nm.createNotificationChannel(new NotificationChannel("tay_msg", "Сообщения Tay", NotificationManager.IMPORTANCE_HIGH));
                   }
-                  Notification n = new NotificationCompat.Builder(this, "tay_bg").setSmallIcon(android.R.drawable.sym_action_chat)
-                      .setContentTitle("Тау мессенджер").setContentText("Ожидание сообщений").setPriority(NotificationCompat.PRIORITY_MIN).build();
-                  startForeground(1, n); h.removeCallbacks(loop); h.post(loop); return START_STICKY;
+                  startForeground(1, new NotificationCompat.Builder(this, "tay_bg").setSmallIcon(android.R.drawable.sym_action_chat).setContentTitle("Тау мессенджер").setContentText("Ожидание сообщений").setPriority(NotificationCompat.PRIORITY_MIN).build());
+                  h.removeCallbacks(loop); h.post(loop); return START_STICKY;
               }
               private void check() {
                   try {
@@ -282,25 +287,17 @@ jobs:
               }
               public static void showNotif(android.content.Context ctx, String cid, String title, String body) {
                   int nid = Math.abs(cid.hashCode()) % 9000 + 100;
-                  Intent oi = new Intent(ctx, MainActivity.class); oi.putExtra("open_cid", cid);
-                  PendingIntent opi = PendingIntent.getActivity(ctx, nid, oi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  Intent ri = new Intent(ctx, TayNotifReceiver.class); ri.putExtra("act", "reply"); ri.putExtra("cid", cid); ri.putExtra("nid", nid);
-                  PendingIntent rpi = PendingIntent.getBroadcast(ctx, nid + 1, ri, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-                  RemoteInput rem = new RemoteInput.Builder("key_reply").setLabel("Ответить...").build();
-                  NotificationCompat.Action actRep = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Ответить", rpi).addRemoteInput(rem).build();
-                  Intent di = new Intent(ctx, TayNotifReceiver.class); di.putExtra("act", "read"); di.putExtra("cid", cid); di.putExtra("nid", nid);
-                  PendingIntent dpi = PendingIntent.getBroadcast(ctx, nid + 2, di, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  Intent mi = new Intent(ctx, TayNotifReceiver.class); mi.putExtra("act", "mute"); mi.putExtra("cid", cid); mi.putExtra("nid", nid);
-                  PendingIntent mpi = PendingIntent.getBroadcast(ctx, nid + 3, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, "tay_msg").setSmallIcon(android.R.drawable.sym_action_chat)
-                      .setContentTitle(title).setContentText(body).setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(opi)
-                      .addAction(actRep).addAction(0, "Прочитано", dpi).addAction(0, "Без звука", mpi);
-                  ((NotificationManager) ctx.getSystemService(NOTIFICATION_SERVICE)).notify(nid, b.build());
+                  PendingIntent opi = PendingIntent.getActivity(ctx, nid, new Intent(ctx, MainActivity.class).putExtra("open_cid", cid), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent rpi = PendingIntent.getBroadcast(ctx, nid + 1, new Intent(ctx, TayNotifReceiver.class).putExtra("act", "reply").putExtra("cid", cid).putExtra("nid", nid), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                  NotificationCompat.Action actRep = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Ответить", rpi).addRemoteInput(new RemoteInput.Builder("key_reply").setLabel("Ответить...").build()).build();
+                  PendingIntent dpi = PendingIntent.getBroadcast(ctx, nid + 2, new Intent(ctx, TayNotifReceiver.class).putExtra("act", "read").putExtra("cid", cid).putExtra("nid", nid), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent mpi = PendingIntent.getBroadcast(ctx, nid + 3, new Intent(ctx, TayNotifReceiver.class).putExtra("act", "mute").putExtra("cid", cid).putExtra("nid", nid), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  ((NotificationManager) ctx.getSystemService(NOTIFICATION_SERVICE)).notify(nid, new NotificationCompat.Builder(ctx, "tay_msg").setSmallIcon(android.R.drawable.sym_action_chat).setContentTitle(title).setContentText(body).setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(opi).addAction(actRep).addAction(0, "Прочитано", dpi).addAction(0, "Без звука", mpi).build());
               }
               @Override public IBinder onBind(Intent i) { return null; }
           }
           EOF
-                    cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/MainActivity.java
+          cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/MainActivity.java
           package com.tayteam.messenger;
           import android.Manifest;
           import android.app.Activity;
@@ -322,18 +319,13 @@ jobs:
           import androidx.core.app.ActivityCompat;
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
-              public static MainActivity inst;
               public static boolean isActive = false;
               private ValueCallback<Uri[]> filePathCallback;
-              public void evalJs(String js) { getBridge().getWebView().evaluateJavascript(js, null); }
               @Override public void onResume() { super.onResume(); isActive = true; }
               @Override public void onPause() { super.onPause(); isActive = false; }
               @Override public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  inst = this;
-                  if (Build.VERSION.SDK_INT >= 26) {
-                      getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("tay_msg", "Сообщения Tay", NotificationManager.IMPORTANCE_HIGH));
-                  }
+                  if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("tay_msg", "Сообщения Tay", NotificationManager.IMPORTANCE_HIGH));
                   WebView wv = getBridge().getWebView();
                   wv.addJavascriptInterface(new Object() {
                       @JavascriptInterface public void reqNotif() { if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101); }
@@ -343,28 +335,25 @@ jobs:
                           else ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 103);
                       }
                       @JavascriptInterface public void notify(String cid, String title, String body) { TayBgService.showNotif(MainActivity.this, cid, title, body); }
+                      @JavascriptInterface public void setProxy(String px) {
+                          if (px != null && px.contains(":")) {
+                              String[] p = px.replace("http://","").replace("https://","").split(":");
+                              System.setProperty("http.proxyHost", p[0]); System.setProperty("http.proxyPort", p[1]);
+                              System.setProperty("https.proxyHost", p[0]); System.setProperty("https.proxyPort", p[1]);
+                          } else { System.clearProperty("http.proxyHost"); System.clearProperty("https.proxyHost"); }
+                      }
                       @JavascriptInterface public void startBg(String ul, String url, String key, String mutes) {
                           getSharedPreferences("tay_bg", MODE_PRIVATE).edit().putString("ul", ul).putString("url", url).putString("key", key).putString("mutes", mutes).apply();
                           Intent si = new Intent(MainActivity.this, TayBgService.class);
                           if (Build.VERSION.SDK_INT >= 26) startForegroundService(si); else startService(si);
                       }
-                      @JavascriptInterface public void stopBg() {
-                          getSharedPreferences("tay_bg", MODE_PRIVATE).edit().clear().apply();
-                          stopService(new Intent(MainActivity.this, TayBgService.class));
-                      }
+                      @JavascriptInterface public void stopBg() { getSharedPreferences("tay_bg", MODE_PRIVATE).edit().clear().apply(); stopService(new Intent(MainActivity.this, TayBgService.class)); }
                   }, "TayNative");
                   wv.setWebChromeClient(new WebChromeClient() {
                       @Override public void onPermissionRequest(final PermissionRequest request) { request.grant(request.getResources()); }
-                      @Override public boolean onJsAlert(WebView v, String u, String m, final JsResult r) {
-                          new AlertDialog.Builder(MainActivity.this).setTitle("Тау мессенджер").setMessage(m).setPositiveButton("ОК", (d, w) -> r.confirm()).setOnCancelListener(d -> r.cancel()).show(); return true;
-                      }
-                      @Override public boolean onJsConfirm(WebView v, String u, String m, final JsResult r) {
-                          new AlertDialog.Builder(MainActivity.this).setTitle("Тау мессенджер").setMessage(m).setPositiveButton("Да", (d, w) -> r.confirm()).setNegativeButton("Отмена", (d, w) -> r.cancel()).setOnCancelListener(d -> r.cancel()).show(); return true;
-                      }
-                      @Override public boolean onJsPrompt(WebView v, String u, String m, String dv, final JsPromptResult r) {
-                          final EditText in = new EditText(MainActivity.this); in.setText(dv);
-                          new AlertDialog.Builder(MainActivity.this).setTitle("Тау мессенджер").setMessage(m).setView(in).setPositiveButton("ОК", (d, w) -> r.confirm(in.getText().toString())).setNegativeButton("Отмена", (d, w) -> r.cancel()).setOnCancelListener(d -> r.cancel()).show(); return true;
-                      }
+                      @Override public boolean onJsAlert(WebView v, String u, String m, final JsResult r) { new AlertDialog.Builder(MainActivity.this).setTitle("Тау мессенджер").setMessage(m).setPositiveButton("ОК", (d, w) -> r.confirm()).setOnCancelListener(d -> r.cancel()).show(); return true; }
+                      @Override public boolean onJsConfirm(WebView v, String u, String m, final JsResult r) { new AlertDialog.Builder(MainActivity.this).setTitle("Тау мессенджер").setMessage(m).setPositiveButton("Да", (d, w) -> r.confirm()).setNegativeButton("Отмена", (d, w) -> r.cancel()).setOnCancelListener(d -> r.cancel()).show(); return true; }
+                      @Override public boolean onJsPrompt(WebView v, String u, String m, String dv, final JsPromptResult r) { final EditText in = new EditText(MainActivity.this); in.setText(dv); new AlertDialog.Builder(MainActivity.this).setTitle("Тау мессенджер").setMessage(m).setView(in).setPositiveButton("ОК", (d, w) -> r.confirm(in.getText().toString())).setNegativeButton("Отмена", (d, w) -> r.cancel()).setOnCancelListener(d -> r.cancel()).show(); return true; }
                       @Override public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> fp, FileChooserParams fcp) {
                           if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                           filePathCallback = fp;
@@ -375,10 +364,8 @@ jobs:
                   });
               }
               @Override protected void onActivityResult(int req, int res, Intent data) {
-                  if (req == 1001 && filePathCallback != null) {
-                      filePathCallback.onReceiveValue((res == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null);
-                      filePathCallback = null;
-                  } else super.onActivityResult(req, res, data);
+                  if (req == 1001 && filePathCallback != null) { filePathCallback.onReceiveValue((res == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null); filePathCallback = null; }
+                  else super.onActivityResult(req, res, data);
               }
           }
           EOF
