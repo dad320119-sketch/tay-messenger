@@ -66,7 +66,7 @@ input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px
 .tdots i{width:4px;height:4px;border-radius:50%;background:var(--acc);animation:td 1.2s infinite}
 .tdots i:nth-child(2){animation-delay:.2s}.tdots i:nth-child(3){animation-delay:.4s}
 @keyframes td{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-3px);opacity:1}}
-.spin{width:16px;height:16px;border:2.2px solid transparent;border-top-color:#00e5ff;border-right-color:#00e5ff;border-radius:50%;animation:ytspin .75s cubic-bezier(.4,0,.2,1) infinite;display:inline-block}@keyframes ytspin{0%{transform:rotate(0deg)}50%{transform:rotate(200deg)}100%{transform:rotate(360deg)}}
+.spin{width:16px;height:16px;border:2.2px solid transparent;border-top-color:#00e5ff;border-right-color:#00e5ff;border-radius:50%;animation:ytspin .75s cubic-bezier(.4,0,.2,1) infinite;display:inline-block}@keyframes ytspin{0%{transform:rotate(0deg)}50%{transform:rotate(200deg)}100%{transform:rotate(360deg)}}@keyframes ytspin{0%{transform:rotate(0deg)}50%{transform:rotate(200deg)}100%{transform:rotate(360deg)}}
 @keyframes sp{to{transform:rotate(360deg)}}
 .frozen{pointer-events:none;opacity:.5}
 .wp-bg0{background-color:var(--bg)}
@@ -180,14 +180,14 @@ const openToastChat=()=>{$("toast").style.top="-80px";if(tChat)openChat(tChat)};
 const chatBlk=()=>!cur||cur.tp!=="dm"?false:uBl.includes((cur.mem||[]).find(x=>x!==uL)||"")||(dbU[(cur.mem||[]).find(x=>x!==uL)||""]?.blk||[]).includes(uL);
 const netBlk=()=>!navigator.onLine?true:dev(uL)?false:sOff||Date.now()<rstU;
 function setNet(s){nSt=s;if($("inpBar"))$("inpBar").classList.toggle("frozen",netBlk()||chatBlk());if(!$("hTitle"))return;if(s==="ok"){$("hTitle").innerText=["Тау мессенджер","Достижения","Магазин Tay","Настройки"][tab||0];if(cur)updSub()}else{$("hTitle").innerHTML='<span class="spin" style="border-color:'+(s==="upd"?"var(--acc)":s==="con"?"#ffd54f":"#ff5252")+';border-top-color:transparent"></span> '+(s==="upd"?"Обновление...":s==="con"?"Соединение...":"Ожидание сети...");if($("cSub")&&cur)$("cSub").innerText=s==="upd"?"Обновление...":s==="con"?"Соединение...":"Ожидание сети..."}}
-function updNet(){let n=Date.now();if(banS){if(banS.u>0&&n>=banS.u){banS=null;$("banMod").style.display="none";sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{ban:0,ban_until:0,ban_reason:""})}else{$("banMod").style.display="flex";$("banRes").innerText=banS.r;$("banTm").innerText=banS.u===0?"Срок: Навсегда":"Разблокировка через: "+Math.ceil((banS.u-n)/1000)+" сек";return}}if(!navigator.onLine)return setNet("off");if(dev(uL)){if(busy>0&&n-busy>1200)return setNet("con");if(n<boot)return setNet(boot-n>650?"con":"upd");return setNet("ok")}if(sOff)return setNet("off");if(rstU>n){let e=12e3-(rstU-n);return setNet(e<3500?"off":e<6e3?"con":e<7500?"upd":e<9500?"con":"upd")}if(n<boot)return setNet(boot-n>650?"con":"upd");setNet("ok")}
+function updNet(){if(sOff)return;if(!navigator.onLine){lastNetErr=Date.now();setNet("off")}else if(!srvOk){setNet("conn")}else if(busy>0){setNet("upd")}else{setNet("ok")}})}else{$("banMod").style.display="flex";$("banRes").innerText=banS.r;$("banTm").innerText=banS.u===0?"Срок: Навсегда":"Разблокировка через: "+Math.ceil((banS.u-n)/1000)+" сек";return}}if(!navigator.onLine)return setNet("off");if(dev(uL)){if(busy>0&&n-busy>1200)return setNet("con");if(n<boot)return setNet(boot-n>650?"con":"upd");return setNet("ok")}if(sOff)return setNet("off");if(rstU>n){let e=12e3-(rstU-n);return setNet(e<3500?"off":e<6e3?"con":e<7500?"upd":e<9500?"con":"upd")}if(n<boot)return setNet(boot-n>650?"con":"upd");setNet("ok")}
 window.addEventListener("offline",updNet);window.addEventListener("online",updNet);
 
 async function sb(p,m="GET",b=null,pr=""){
   if(!navigator.onLine){window._e="Оффлайн";updNet();return null}
   let h={apikey:KEY,"Content-Type":"application/json"};if(pr)h.Prefer=pr;if(!busy)busy=Date.now();
   try{let o={method:m,headers:h};if(b!==null)o.body=JSON.stringify(b);let r=await fetch(URL+"/rest/v1/"+p,o);busy=0;if(!r.ok){window._e="Код "+r.status+": "+await r.text();return null}let t=await r.text();return t?JSON.parse(t):[]}
-  catch(e){busy=0;window._e=e.message;if(dev(uL))setNet("off");return null}
+  catch(e){busy=0;window._e=e.message;if(dev(uL))lastNetErr=Date.now();srvOk=0;setNet("off");return null}
 }
 const saveLoc=()=>uL&&localStorage.setItem("tm_p",JSON.stringify({l:uL,p:uP,d:uN,av:uA,sid:uS,bio:uB,priv:uPr,con:uC,blk:uBl,tay,nk:eqN,onk:owN,neo:owNeo,ow_wp:owWp,gl_wp:glWp,owWp,glWp,st,cl,aq,qn}));
 function chkBan(u){if(!u||dev(u.l))return false;let b=Number(u.ban_until||0);if(u.ban&&(b===0||b>Date.now())){banS={u:b,r:u.ban_reason||"Нарушение"};updNet();return true}banS=null;$("banMod").style.display="none";return false}
@@ -294,7 +294,7 @@ async function loadM(sl){
   if(cur.tp==="dm"&&!netBlk())rs.filter(m=>m.lg!==uL&&!m.ru?._seen).forEach(m=>{m.ru=Object.assign({},m.ru||{},{_seen:1});sb("app_messages?id=eq."+encodeURIComponent(m.id),"PATCH",{ru:m.ru})});
   let sn=JSON.stringify(rs)+(ou.on||0);if(sn===snap)return;snap=sn;let f=$("feed"),bot=f.scrollHeight-f.scrollTop-f.clientHeight<120;f.innerHTML="";
   rs.forEach(m=>{
-    let dLbl=fmtDay(m.created_at);if(dLbl&&dLbl!==lastD){lastD=dLbl;let dv=document.createElement("div");dv.style.cssText="text-align:center;margin:10px 0";dv.innerHTML='<span style="background:rgba(0,0,0,.35);color:#fff;font-size:11px;padding:3px 10px;border-radius:12px">'+dLbl+'</span>';b.appendChild(dv)}let me=m.lg===uL,su=dbU[m.lg]||{d:m.w,av:""},row=document.createElement("div");row.className="mrow "+(me?"me":"oth");
+    let dLbl=fmtDay(m.created_at);if(dLbl&&dLbl!==lastD){lastD=dLbl;let dv=document.createElement("div");dv.style.cssText="text-align:center;margin:10px 0";dv.innerHTML='<span style="background:rgba(0,0,0,.35);color:#fff;font-size:11px;padding:3px 10px;border-radius:12px">'+dLbl+'</span>';$("mList").appendChild(dv)}let me=m.lg===uL,su=dbU[m.lg]||{d:m.w,av:""},row=document.createElement("div");row.className="mrow "+(me?"me":"oth");
     let av=!me?avH(su.d,seeA(su)?su.av:"","xs",0):"";
     let h=(!me&&cur.tp!=="dm"?'<div style="font-size:11px;font-weight:bold;margin-bottom:2px">'+nkH(m.w,m.nk,dev(m.lg))+'</div>':"")+(m.rep?'<div class="repq"><b>'+esc(m.rep.w)+':</b> '+esc(m.rep.t)+'</div>':"")+(m.img?(m.img.startsWith("data:video")?'<video controls src="'+m.img+'" style="max-width:100%;border-radius:10px;margin-bottom:4px"></video>':'<img src="'+m.img+'" style="max-width:100%;border-radius:10px;margin-bottom:4px">'):"")+(m.aud?'<audio controls src="'+m.aud+'" style="max-width:210px;height:36px"></audio>':"")+(m.t?'<div>'+esc(m.t)+'</div>':"");
     let rk=Object.entries(m.ru||{}).filter(x=>x[0]!=="_seen"&&x[1]>0).map(x=>'<span onclick="event.stopPropagation();rMsg(\''+m.id+'\',\''+x[0]+'\')" style="background:rgba(255,255,255,.1);padding:2px 6px;border-radius:10px;font-size:11px">'+x[0]+' '+x[1]+'</span>').join(" "),tk="";
@@ -524,6 +524,80 @@ async function setTtl(){if(!cur)return;let opts=[{l:"Выкл",v:0},{l:"24 ча�
 async function applyTtl(ms,lbl){closeM("infoMod");cur.ttl=ms;await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{ttl:ms});let txt=ms?"⏱ Вы включили исчезающие сообщения ("+lbl+"). Новые сообщения будут исчезать после отправки.":"⏱ Исчезающие сообщения отключены.";await pushM({t:txt},txt)}
 async function openComments(post){let cms=await sb("app_messages?parent_id=eq."+encodeURIComponent(post.id)+"&order=created_at.asc")||[];let h='<h3>💬 Комментарии</h3><div class="sub" style="margin-bottom:8px;padding:6px;background:var(--inp);border-radius:8px">'+esc(post.t||"Пост")+'</div><div style="max-height:220px;overflow-y:auto;margin-bottom:8px">'+(cms.length?cms.map(c=>'<div style="padding:6px;border-bottom:1px solid var(--brd)"><b>'+esc(c.w)+'</b> <span class="sub">'+esc(c.tm)+'</span><div>'+esc(c.t)+'</div></div>').join(""):'<div class="sub">Пока нет комментариев</div>')+'</div><div class="row"><input id="cmInp" placeholder="Написать комментарий..." style="margin:0"><button style="margin:0" onclick="sendComment(\''+post.id+'\')">➤</button></div><button class="t" style="width:100%;margin-top:8px" onclick="closeM(\'infoMod\')">Закрыть</button>';$("infoBody").innerHTML=h;openM("infoMod")}
 async function sendComment(pid){let t=$("cmInp").value.trim();if(!t)return;let n=new Date(),ts=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");await sb("app_messages","POST",{id:"C_"+Date.now(),room_id:cur.id,parent_id:pid,w:uN,lg:uL,nk:eqN,t:t,tm:ts,ru:{},created_at:Date.now()});openComments({id:pid,t:""})}
+
+const _origOpenInfo = typeof openInfo === "function" ? openInfo : null;
+window.openInfo = function(){
+  if(!cur){if(_origOpenInfo)_origOpenInfo();return}
+  if(cur.tp==="dm"){
+    let lg=(cur.mem||[]).find(x=>x!==uL)||uL;
+    openUserProf(lg);return;
+  }
+  if(_origOpenInfo)_origOpenInfo();
+  let isAdm = cur.own===uL || (cur.admins||[]).includes(uL) || dev(uL);
+  if(isAdm){
+    let btn='<div class="item" onclick="openGrpAdmin()" style="margin-top:8px;border:1px solid #00e5ff"><div><b>⚙️ Управление '+(cur.tp==="chn"?"каналом":"группой")+'</b><div class="sub">Администраторы, разрешения, медленный режим</div></div><span>›</span></div>';
+    $("infoBody").insertAdjacentHTML("afterbegin", btn);
+  }
+};
+function openGrpAdmin(){
+  let p=cur.perms||{txt:1,med:1,stk:1,aud:1,add:1,prof:0};
+  let h='<h3>⚙️ Управление '+(cur.tp==="chn"?"каналом":"группой")+'</h3>';
+  h+='<div class="item" onclick="openAdminsList()"><span>👑 Администраторы</span><b>'+((cur.admins||[]).length+1)+' ›</b></div>';
+  if(cur.tp==="grp"){
+    h+='<div class="item" onclick="openPermsSet()"><span>🔐 Разрешения участников</span><b>›</b></div>';
+    h+='<div class="item" onclick="openSlowSet()"><span>⏱ Медленный режим</span><b>'+(cur.slow?cur.slow+" сек":"Выкл")+' ›</b></div>';
+  }
+  h+='<div class="item" onclick="openLogsList()"><span>📋 Недавние действия</span><b>'+((cur.logs||[]).length)+' ›</b></div>';
+  h+='<button class="t" style="width:100%;margin-top:10px" onclick="openInfo()">Назад</button>';
+  $("infoBody").innerHTML=h;
+}
+function openAdminsList(){
+  let adms=cur.admins||[];
+  let h='<h3>👑 Администраторы</h3><div style="max-height:240px;overflow-y:auto;margin:8px 0">';
+  (cur.mem||[]).forEach(lg=>{
+    let u=dbU[lg],isOwn=lg===cur.own,isA=adms.includes(lg);
+    h+='<div class="item"><div><b>'+esc(u?u.d:lg)+'</b><div class="sub">'+(isOwn?"Владелец":isA?"Администратор":"Участник")+'</div></div>'+(isOwn||cur.own!==uL&&!dev(uL)?'':'<button class="t" style="padding:5px 10px;margin:0" onclick="togAdmin(\''+lg+'\')">'+(isA?"Снять":"Назначить")+'</button>')+'</div>';
+  });
+  h+='</div><button class="t" style="width:100%" onclick="openGrpAdmin()">Назад</button>';
+  $("infoBody").innerHTML=h;
+}
+async function togAdmin(lg){
+  let adms=cur.admins||[];
+  if(adms.includes(lg))adms=adms.filter(x=>x!==lg);else adms.push(lg);
+  cur.admins=adms;
+  let logs=cur.logs||[];logs.unshift(uN+" изменил(а) права "+lg);
+  await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{admins:adms,logs:logs.slice(0,30)});
+  openAdminsList();
+}
+function openPermsSet(){
+  let p=Object.assign({txt:1,med:1,stk:1,aud:1,add:1,prof:0},cur.perms||{});
+  let items=[["txt","Отправка текста"],["med","Фото и видео"],["stk","Стикеры и эмодзи"],["aud","Голосовые сообщения"],["add","Добавление участников"],["prof","Изменение профиля группы"]];
+  let h='<h3>🔐 Разрешения участников</h3>';
+  items.forEach(it=>{h+='<div class="item"><span>'+it[1]+'</span><input type="checkbox" '+(p[it[0]]?'checked':'')+' onchange="savePerm(\''+it[0]+'\',this.checked?1:0)"></div>'});
+  h+='<button class="t" style="width:100%;margin-top:8px" onclick="openGrpAdmin()">Назад</button>';
+  $("infoBody").innerHTML=h;
+}
+async function savePerm(k,v){
+  let p=Object.assign({txt:1,med:1,stk:1,aud:1,add:1,prof:0},cur.perms||{});p[k]=v;cur.perms=p;
+  let logs=cur.logs||[];logs.unshift(uN+" изменил(а) разрешения группы");
+  await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{perms:p,logs:logs.slice(0,30)});
+}
+function openSlowSet(){
+  let opts=[0,5,10,30,60,300,900,3600];
+  let h='<h3>⏱ Медленный режим</h3>'+opts.map(v=>'<div class="mitem" onclick="saveSlow('+v+')">'+(v===0?"Выключен":v<60?v+" сек":v/60+" мин")+'</div>').join("")+'<button class="t" style="width:100%;margin-top:8px" onclick="openGrpAdmin()">Назад</button>';
+  $("infoBody").innerHTML=h;
+}
+async function saveSlow(v){
+  cur.slow=v;
+  let logs=cur.logs||[];logs.unshift(uN+" установил(а) медленный режим: "+v+"с");
+  await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{slow:v,logs:logs.slice(0,30)});
+  openGrpAdmin();
+}
+function openLogsList(){
+  let logs=cur.logs||[];
+  let h='<h3>📋 Недавние действия</h3><div style="max-height:240px;overflow-y:auto;margin:8px 0">'+(logs.length?logs.map(x=>'<div class="item" style="font-size:12px">'+esc(x)+'</div>').join(""):'<div class="sub">Действий пока нет</div>')+'</div><button class="t" style="width:100%" onclick="openGrpAdmin()">Назад</button>';
+  $("infoBody").innerHTML=h;
+}
 </script>
 </body>
 </html>
