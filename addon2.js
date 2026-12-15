@@ -1,3 +1,10 @@
+window.addEventListener("error",function(e){let d=document.createElement("div");d.style.cssText="position:fixed;bottom:75px;left:10px;right:10px;background:#b71c1c;color:#fff;padding:10px;border-radius:10px;font-size:12px;z-index:99999";d.innerText="❌ Ошибка: "+e.message+" (стр. "+e.lineno+")";d.onclick=()=>d.remove();document.body.appendChild(d);});
+setTimeout(function(){
+  let b=document.createElement("div");
+  b.style.cssText="position:fixed;top:44px;left:8px;right:8px;background:rgba(0,0,0,.92);color:#00e5ff;padding:7px 10px;border-radius:8px;font-size:11px;z-index:99999;text-align:center";
+  b.innerText="addon2: ЗАГРУЖЕН ✅ | Шапка: "+(document.getElementById("stMiniHdr")?"✅":"❌ не найдено 'Тау мессенджер'")+" | Стикеры: "+document.querySelectorAll("[data-stkf]").length+" (нажми скрыть)";
+  b.onclick=()=>b.remove();document.body.appendChild(b);
+},2000);
 (function () {
   const STK_F = {
     "🐺 Волк Tay": '<div style="width:112px;height:112px;border-radius:24px;background:linear-gradient(135deg,#00e5ff,#0066ff);display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:56px">🐺</span><span style="font-size:11px;font-weight:900;color:#0b141a;background:#fff;padding:1px 8px;border-radius:8px">TAY TEAM</span></div>',
