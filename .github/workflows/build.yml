@@ -142,8 +142,8 @@ jobs:
           }
           </script>'''
           s = s.replace('</script>', grp_admin_js)
-          s = re.sub(r'function setNet\(st\)\{.*?function updNet\(\)\{[^}]*\}\s*\}?', 'function setNet(st){if(st!=="off"&&!navigator.onLine)return;if(st==="ok"&&Date.now()-lastNetErr<2500)return;if(nSt===st)return;nSt=st;$("netTxt").innerText=st==="off"?"Ожидание сети...":st==="conn"?"Соединение...":st==="upd"?"Обновление...":"Тау мессенджер";$("netSpin").style.display=st==="ok"?"none":"inline-block"}function updNet(){if(sOff)return;if(!navigator.onLine){lastNetErr=Date.now();setNet("off")}else if(!srvOk){setNet("conn")}else if(busy>0){setNet("upd")}else{setNet("ok")}}', s, flags=re.S)
-          s = s.replace("асинхронная функция", "async function")
+          s = s.replace('else{setNet("ok")}}}else{$("banMod")', 'else{setNet("ok")}}if($("banMod"))if(0){$("banMod")')
+          s = re.sub(r'function updNet\(\)\{.*?\}\s*else\{\$\("banMod"\)', 'function updNet(){if(sOff)return;if(!navigator.onLine){lastNetErr=Date.now();setNet("off")}else if(!srvOk){setNet("conn")}else if(busy>0){setNet("upd")}else{setNet("ok")}}function _chkBan(){if($("banMod")', s)  
           import subprocess; open("/tmp/c.js","w").write(s.split("<script>")[1].split("</script>")[0]); print(subprocess.run(["node","--check","/tmp/c.js"],capture_output=True,text=True).stderr or "JS_OK")
 
           with open("index.html", "w", encoding="utf-8") as f:
