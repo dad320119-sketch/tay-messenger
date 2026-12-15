@@ -271,3 +271,56 @@ window.openUserProf=function(lg){
   if(av&&u._isDel)av.innerHTML=GHOST_AV;
   else if(av&&u._isFrz)av.innerHTML=FRZ_AV;
 };
+window.openUserProf=function(lg){
+  let u=dbU[lg];if(!u)return;
+  let isDel=!!u.del_reason,isFrz=!isDel&&u.ban&&(u.ban_until===0||u.ban_until>Date.now());
+  let med=msgs.filter(x=>x.img).length,lnk=msgs.filter(x=>(x.t||"").includes("http")).length;
+  let avHtml=isDel?GHOST_AV:isFrz?FRZ_AV:avH(u.d,seeA(u)?u.av:"",u.nk,0);
+  let nameHtml=isDel?"👻 Удалённый аккаунт":isFrz?"❄️ Аккаунт заморожен":nkH(u.d,u.nk,dev(u.l));
+  let h='<div style="text-align:center"><div style="width:68px;height:68px;margin:0 auto;border-radius:50%;overflow:hidden">'+avHtml+'</div><h3 style="margin-top:8px">'+nameHtml+'</h3><div class="sub">@'+String(u.l)+' • #'+(u.sid||"0000")+'</div><p style="margin:8px 0;font-size:13px">'+(u.bio||"Нет описания")+'</p></div>';
+  h+='<div class="item"><span>🖼 Медиа, ссылки и документы</span><b>'+(med+lnk)+'</b></div>';
+  h+='<div class="item" onclick="setTtl()"><span>⏱ Исчезающие сообщения</span><b>'+(cur?.ttl?Math.round(cur.ttl/36e5)+" ч":"Выкл")+'</b></div>';
+  if(lg!==uL){
+    let isF=(typeof frList!=="undefined"?frList:[]).includes(lg),isB=(typeof blList!=="undefined"?blList:[]).includes(lg);
+    h+='<button style="width:100%;margin-top:8px;background:var(--acc);color:#fff" onclick="closeM(\'infoMod\');startDM(\''+lg+'\')">💬 Написать сообщение</button>';
+    h+='<div class="row" style="margin-top:6px"><button class="t" style="flex:1;margin:0" onclick="togFr(\''+lg+'\');setTimeout(()=>openUserProf(\''+lg+'\'),300)">'+(isF?'➖ Из контактов':'➕ В контакты')+'</button><button class="d" style="flex:1;margin:0" onclick="togBl(\''+lg+'\');setTimeout(()=>openUserProf(\''+lg+'\'),300)">'+(isB?'✅ Разблокировать':'🚫 Заблокировать')+'</button></div>';
+    if(isDel)h+='<button class="d" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\');askDelChat()">🗑 Удалить чат</button>';
+  }
+  h+='<button class="t" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\')">Закрыть</button>';
+  $("infoBody").innerHTML=h;openM("infoMod");
+};
+
+const _origPushM=window.pushM;let _lastSendTs=0;
+function getSlowLeft(){
+  if(!cur||cur.tp!=="grp"||cur.own===uL||(cur.admins||[]).includes(uL)||dev(uL)||!cur.slow)return 0;
+  return Math.max(0,Math.ceil((cur.slow*1000-(Date.now()-_lastSendTs))/1000));
+}
+window.pushM=async function(o,prev){
+  if(cur&&cur.tp==="grp"&&cur.own!==uL&&!(cur.admins||[]).includes(uL)&&!dev(uL)){
+    let p=cur.perms||{};
+    if(p.txt===0&&!o.img&&!o.aud&&!(o.t||"").startsWith("[Стикер]"))return alert("Администратор запретил отправку текста");
+    if(p.med===0&&o.img)return alert("Администратор запретил отправку фото и видео");
+    if(p.aud===0&&o.aud)return alert("Администратор запретил голосовые сообщения");
+    if(p.stk===0&&(o.t||"").startsWith("[Стикер]"))return alert("Администратор запретил стикеры");
+    let left=getSlowLeft();if(left>0)return;
+  }
+  _lastSendTs=Date.now();
+  return _origPushM(o,prev);
+};
+
+setInterval(function(){
+  if(document.hidden&&typeof uL!=="undefined"&&uL)sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{on:Date.now()-180000});
+  let sBtn=document.querySelector("#inBar button:last-child"),left=getSlowLeft();
+  if(sBtn){
+    let badge=document.getElementById("slowBadge");
+    if(left>0){
+      if(!badge){badge=document.createElement("span");badge.id="slowBadge";badge.style.cssText="font-size:11px;font-weight:700;color:#00e5ff;background:rgba(0,0,0,.45);padding:3px 7px;border-radius:10px;margin-right:4px;white-space:nowrap";sBtn.parentNode.insertBefore(badge,sBtn);}
+      badge.innerText="⏱ "+left+"с";sBtn.style.opacity="0.45";
+    }else{if(badge)badge.remove();sBtn.style.opacity="1";}
+  }
+  document.querySelectorAll("#mList > div > div").forEach(function(b){
+    if(b.dataset.stk)return;
+    let txt=(b.innerText||"").trim();
+    for(let k in STK_SVG){if(txt.startsWith("[Стикер] "+k)){b.dataset.stk="1";let tm=b.querySelector(".tm, span:last-child"),tmH=tm?tm.outerHTML:"";b.style.cssText="background:transparent!important;box-shadow:none!important;border:none!important;padding:2px!important";b.innerHTML='<div style="display:inline-flex;flex-direction:column;align-items:center">'+STK_SVG[k]+'<div style="background:rgba(0,0,0,.5);padding:2px 8px;border-radius:10px;margin-top:2px">'+tmH+'</div></div>';}}
+  });
+},300);
