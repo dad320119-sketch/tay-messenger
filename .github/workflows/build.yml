@@ -142,6 +142,9 @@ jobs:
           }
           </script>'''
           s = s.replace('</script>', grp_admin_js)
+          if s.count('const _origOpenInfo') > 1:
+              s = s[:s.index('const _origOpenInfo')] + s[s.rindex('const _origOpenInfo'):]
+          s = re.sub(r'function setNet\(st\)\{.*?display:inline-block"\}\s*\}\s*\}', 'function setNet(st){if(st!=="off"&&!navigator.onLine)return;if(st==="ok"&&Date.now()-lastNetErr<2500)return;if(nSt===st)return;nSt=st;$("netTxt").innerText=st==="off"?"Ожидание сети...":st==="conn"?"Соединение...":st==="upd"?"Обновление...":"Тау мессенджер";$("netSpin").style.display=st==="ok"?"none":"inline-block"}', s, flags=re.S)
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(s)
