@@ -1,29 +1,4 @@
 (function () {
-  window.onerror = function (msg, url, line) {
-    let d = document.getElementById("tayDiag");
-    if (!d) {
-      d = document.createElement("div");
-      d.id = "tayDiag";
-      d.style.cssText = "position:fixed;bottom:70px;left:10px;right:10px;background:#b71c1c;color:#fff;padding:10px;border-radius:10px;font-size:12px;z-index:99999";
-      d.onclick = () => d.remove();
-      document.body.appendChild(d);
-    }
-    d.innerText = "❌ Ошибка (стр. " + line + "): " + msg;
-  };
-  setTimeout(() => {
-    let st = [
-      "Память: " + (document.getElementById("memItem") ? "✅" : "❌"),
-      "Прокси: " + (document.getElementById("pxGear") ? "✅" : "❌"),
-      "Эмодзи: " + (document.getElementById("emoBtn") ? "✅" : "❌"),
-      "Снос-акк: " + (document.getElementById("devExtra") ? "✅" : "❌"),
-    ].join(" | ");
-    let b = document.createElement("div");
-    b.style.cssText = "position:fixed;top:42px;left:8px;right:8px;background:rgba(0,0,0,.9);color:#00e5ff;padding:7px 10px;border-radius:8px;font-size:11px;z-index:99999;text-align:center";
-    b.innerText = st + " (нажми скрыть)";
-    b.onclick = () => b.remove();
-    document.body.appendChild(b);
-  }, 2500);
-
   const E = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const goOff = () => { if (typeof uL !== "undefined" && uL) sb("app_users?l=eq." + encodeURIComponent(uL), "PATCH", { on: Date.now() - 180000 }); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) goOff(); else if (typeof uL !== "undefined" && uL) sb("app_users?l=eq." + encodeURIComponent(uL), "PATCH", { on: Date.now() }); });
@@ -41,21 +16,25 @@
   };
 
   function patchDOM() {
-    let card = document.querySelector("#auth .card");
-    if (card && !document.getElementById("pxGear")) {
-      card.style.position = "relative";
+    let authBox = document.querySelector("#auth .card") || document.querySelector("#auth > div");
+    if (authBox && !document.getElementById("pxGear")) {
+      authBox.style.position = "relative";
       let g = document.createElement("button"); g.id = "pxGear"; g.innerText = "⚙️";
       g.style.cssText = "position:absolute;top:12px;right:12px;background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:6px 9px;font-size:16px;width:auto;margin:0";
-      g.onclick = openProxy; card.appendChild(g);
+      g.onclick = openProxy; authBox.appendChild(g);
     }
-    let cs = document.querySelector('[onclick*="openChatSet"]');
-    if (cs && !document.getElementById("memItem")) {
-      let m1 = document.createElement("div"); m1.id = "memItem"; m1.className = "item";
-      m1.innerHTML = '<div><b>💾 Память и кэш</b><div class="sub">Оффлайн-кэш и видимость в галерее</div></div><span>›</span>'; m1.onclick = openMemSet;
-      let m2 = document.createElement("div"); m2.className = "item";
-      m2.innerHTML = '<div><b>🌐 Прокси и сеть</b><div class="sub">Обход блокировок и проверка пинга</div></div><span>›</span>'; m2.onclick = openProxy;
-      cs.parentNode.insertBefore(m1, cs); cs.parentNode.insertBefore(m2, cs);
+
+    if (!document.getElementById("memItem")) {
+      let cs = Array.from(document.querySelectorAll(".item")).find((el) => el.innerText.includes("Чаты и Обои"));
+      if (cs) {
+        let m1 = document.createElement("div"); m1.id = "memItem"; m1.className = "item";
+        m1.innerHTML = '<div><b>💾 Память и кэш</b><div class="sub">Оффлайн-кэш и видимость в галерее</div></div><span>›</span>'; m1.onclick = openMemSet;
+        let m2 = document.createElement("div"); m2.className = "item";
+        m2.innerHTML = '<div><b>🌐 Прокси и сеть</b><div class="sub">Обход блокировок и проверка пинга</div></div><span>›</span>'; m2.onclick = openProxy;
+        cs.parentNode.insertBefore(m1, cs); cs.parentNode.insertBefore(m2, cs);
+      }
     }
+
     let clip = document.querySelector('[onclick*="askMedia"]');
     if (clip && !document.getElementById("emoBtn")) {
       let eb = document.createElement("button"); eb.id = "emoBtn"; eb.className = "ibtn"; eb.innerText = "😊"; eb.onclick = togEmo;
@@ -64,12 +43,16 @@
       box.style.cssText = "display:none;background:var(--bar);border-top:1px solid var(--brd);padding:8px;max-height:190px;overflow-y:auto";
       clip.parentNode.parentNode.insertBefore(box, clip.parentNode);
     }
-    let unbanBtn = document.querySelector('[onclick*="devBan(0)"]');
-    if (unbanBtn && !document.getElementById("devExtra")) {
-      let d = document.createElement("div"); d.id = "devExtra"; d.style.marginTop = "10px";
-      d.innerHTML = '<div class="row"><input id="dDelId" placeholder="ID/Ник/Логин" style="margin:0"><input id="dDelRs" placeholder="Причина сноса" style="margin:0"></div><div class="row" style="margin-top:6px"><button class="d" style="flex:1;margin:0" onclick="devDelAcc()">💀 Снести акк</button><button class="t" style="flex:1;margin:0" onclick="devKick()">🚪 Выкинуть</button></div>';
-      unbanBtn.parentNode.parentNode.appendChild(d);
+
+    if (!document.getElementById("devExtra")) {
+      let unbanBtn = Array.from(document.querySelectorAll("button")).find((b) => b.innerText.includes("Разбан"));
+      if (unbanBtn) {
+        let d = document.createElement("div"); d.id = "devExtra"; d.style.marginTop = "10px";
+        d.innerHTML = '<div class="row"><input id="dDelId" placeholder="ID/Ник/Логин" style="margin:0"><input id="dDelRs" placeholder="Причина сноса" style="margin:0"></div><div class="row" style="margin-top:6px"><button class="d" style="flex:1;margin:0" onclick="devDelAcc()">💀 Снести акк</button><button class="t" style="flex:1;margin:0" onclick="devKick()">🚪 Выкинуть</button></div>';
+        unbanBtn.parentNode.parentNode.appendChild(d);
+      }
     }
+
     document.querySelectorAll("#infoBody .item, #infoBody .box").forEach((bx) => {
       if (bx.innerText.includes("Жалоба") && !bx.querySelector(".delRepBtn")) {
         let btn = document.createElement("button"); btn.className = "d delRepBtn"; btn.innerText = "🗑 Удалить";
@@ -78,6 +61,7 @@
         bx.appendChild(btn);
       }
     });
+
     if (typeof cur !== "undefined" && cur) {
       document.querySelectorAll("#mList > div").forEach((r, idx) => {
         let m = (typeof msgs !== "undefined" ? msgs : [])[idx]; if (!m) return;
