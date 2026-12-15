@@ -30,7 +30,7 @@
   setInterval(function () {
     if (typeof uL === "undefined" || !uL) return;
     document.querySelectorAll("#cList .chat, #cList .item").forEach((el) => { if ((el.innerText || "").startsWith("Stories\n")) el.style.display = "none"; });
-    let tEl = Array.from(document.querySelectorAll("#app *")).find((el) => el.children.length === 0 && (el.innerText.trim() === "Тау мессенджер" || el.innerText.includes("Соединение"))) || document.querySelector("#app .top > div:first-child, #app header > div:first-child");
+    let tEl = document.querySelector("#app .top > div:first-child, #app .hdr > div:first-child, #app header > div:first-child") || Array.from(document.querySelectorAll("#app div, #app b, #app span")).find((el) => (el.innerText || "").includes("Тау мессенджер") || (el.innerText || "").includes("Соединение"));
     if (tEl && !document.getElementById("stMiniHdr")) {
       let mini = document.createElement("span"); mini.id = "stMiniHdr";
       mini.style.cssText = "display:inline-flex;align-items:center;margin-left:8px;cursor:pointer;vertical-align:middle";
