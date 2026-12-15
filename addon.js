@@ -203,3 +203,71 @@
     $("infoBody").innerHTML = '<h3>📋 Недавние действия</h3><div style="max-height:240px;overflow-y:auto;margin:8px 0">' + (logs.length ? logs.map((x) => '<div class="item" style="font-size:12px">' + E(x) + "</div>").join("") : '<div class="sub">Действий пока нет</div>') + '</div><button class="t" style="width:100%" onclick="openGrpAdmin()">Назад</button>';
   };
 })();
+document.addEventListener("click",function(e){
+  let rEl=e.target.closest("[onclick*='rMsg(']");
+  if(rEl){let m=rEl.getAttribute("onclick").match(/rMsg\(['"]([^'"]+)['"],\s*['"]([^'"]+)['"]\)/);if(m){e.preventDefault();e.stopImmediatePropagation();window.rMsg(m[1],m[2]);return;}}
+  let av=e.target.closest("#mList .av, #mList .wname, #mList .msg-w");
+  if(av){let row=av.closest("#mList > div"),all=Array.from(document.querySelectorAll("#mList > div")),idx=all.indexOf(row),m=(typeof msgs!=="undefined"?msgs:[])[idx];if(m&&m.lg){e.preventDefault();e.stopImmediatePropagation();openUserProf(m.lg);return;}}
+  let mbr=e.target.closest("#infoBody .item, #infoBody .row");
+  if(mbr&&!e.target.closest("button,input")&&typeof dbU!=="undefined"){let txt=mbr.innerText||"",u=Object.values(dbU).find(x=>x.d&&txt.includes(x.d));if(u){e.preventDefault();e.stopImmediatePropagation();openUserProf(u.l);}}
+},true);
+
+const _oldProf=window.openUserProf;
+window.openUserProf=function(lg){
+  _oldProf(lg);let u=dbU[lg];if(!u||lg===uL)return;
+  let isF=(typeof frList!=="undefined"?frList:[]).includes(lg),isB=(typeof blList!=="undefined"?blList:[]).includes(lg);
+  let btns='<div class="row" style="margin-top:8px"><button class="t" style="flex:1;margin:0" onclick="togFr(\''+lg+'\');openUserProf(\''+lg+'\')">'+(isF?'➖ Из контактов':'➕ В контакты')+'</button><button class="d" style="flex:1;margin:0" onclick="togBl(\''+lg+'\');openUserProf(\''+lg+'\')">'+(isB?'✅ Разблокировать':'🚫 Заблокировать')+'</button></div>';
+  if(u.del_reason)btns+='<button class="d" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\');askDelChat()">🗑 Удалить чат</button>';
+  let cl=Array.from($("infoBody").querySelectorAll("button")).pop();if(cl)cl.insertAdjacentHTML("beforebegin",btns);
+};
+
+const _origSb=window.sb;
+window.sb=async function(p,m,b){
+  let r=await _origSb(p,m,b);
+  if((!m||m==="GET")&&r){try{localStorage.setItem("tm_c_"+p.split("?")[0],JSON.stringify(r));}catch(e){}}
+  else if((!m||m==="GET")&&!r){try{let c=localStorage.getItem("tm_c_"+p.split("?")[0]);if(c)return JSON.parse(c);}catch(e){}}
+  return r;
+};
+
+const STK_SVG={
+  "🐺 Волк Tay":'<svg width="116" height="116" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#00e5ff" opacity=".2"/><circle cx="60" cy="60" r="46" fill="#13232f" stroke="#00e5ff" stroke-width="3"/><text x="60" y="72" font-size="54" text-anchor="middle">🐺</text><rect x="24" y="88" width="72" height="20" rx="10" fill="#00e5ff"/><text x="60" y="102" font-size="11" font-weight="bold" fill="#0b141a" text-anchor="middle">TAY TEAM</text></svg>',
+  "🔥 Огонь":'<svg width="116" height="116" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#ff5722" opacity=".22"/><text x="60" y="78" font-size="68" text-anchor="middle">🔥</text><rect x="28" y="90" width="64" height="18" rx="9" fill="#ff5722"/><text x="60" y="103" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">ОГОНЬ!</text></svg>',
+  "👑 Король":'<svg width="116" height="116" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#ffd700" opacity=".22"/><text x="60" y="78" font-size="68" text-anchor="middle">👑</text><rect x="26" y="90" width="68" height="18" rx="9" fill="#ffd700"/><text x="60" y="103" font-size="11" font-weight="bold" fill="#111" text-anchor="middle">КОРОЛЬ</text></svg>',
+  "💎 Алмаз":'<svg width="116" height="116" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#00e5ff" opacity=".22"/><text x="60" y="78" font-size="68" text-anchor="middle">💎</text><rect x="28" y="90" width="64" height="18" rx="9" fill="#00e5ff"/><text x="60" y="103" font-size="11" font-weight="bold" fill="#0b141a" text-anchor="middle">ТОПЧИК</text></svg>',
+  "🚀 В космос":'<svg width="116" height="116" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#7c4dff" opacity=".25"/><text x="60" y="78" font-size="68" text-anchor="middle">🚀</text><rect x="22" y="90" width="76" height="18" rx="9" fill="#7c4dff"/><text x="60" y="103" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">В КОСМОС</text></svg>',
+  "❄️ Снежок":'<svg width="116" height="116" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#81d4fa" opacity=".25"/><text x="60" y="78" font-size="68" text-anchor="middle">❄️</text><rect x="26" y="90" width="68" height="18" rx="9" fill="#81d4fa"/><text x="60" y="103" font-size="11" font-weight="bold" fill="#081b29" text-anchor="middle">ЗИМА 2026</text></svg>'
+};
+
+setInterval(function(){
+  let d=document.getElementById("devExtra");if(d&&d.closest("#infoMod"))d.remove();
+  document.querySelectorAll("#mList .bub").forEach(function(b){
+    if(b.dataset.stk)return;
+    let txt=(b.innerText||"").trim();
+    for(let k in STK_SVG){if(txt.startsWith("[Стикер] "+k)){b.dataset.stk="1";let tm=b.querySelector(".tm, span:last-child"),tmH=tm?tm.outerHTML:"";b.style.cssText="background:transparent;box-shadow:none;border:none;padding:2px";b.innerHTML='<div style="display:inline-flex;flex-direction:column;align-items:center">'+STK_SVG[k]+'<div style="background:rgba(0,0,0,.45);padding:2px 8px;border-radius:10px;margin-top:2px">'+tmH+'</div></div>';}}
+  });
+},350);
+const GHOST_AV='<div style="width:100%;height:100%;border-radius:50%;background:#263238;display:flex;align-items:center;justify-content:center;font-size:22px">👻</div>';
+const FRZ_AV='<div style="width:100%;height:100%;border-radius:50%;background:#0d47a1;display:flex;align-items:center;justify-content:center;font-size:22px">❄️</div>';
+
+setInterval(function(){
+  if(typeof dbU==="undefined")return;
+  Object.values(dbU).forEach(function(u){
+    let isDel=!!u.del_reason,isFrz=!isDel&&u.ban&&(u.ban_until===0||u.ban_until>Date.now());
+    if(isDel){u._origD=u._origD||u.d;u.d="👻 Удалённый аккаунт";u._isDel=1;}
+    else if(isFrz){u._origD=u._origD||u.d;u.d="❄️ Аккаунт заморожен";u._isFrz=1;}
+    else if(u._origD){u.d=u._origD;delete u._origD;delete u._isDel;delete u._isFrz;}
+  });
+  document.querySelectorAll("#cList .chat, #cList .item").forEach(function(el){
+    let txt=el.innerText||"",av=el.querySelector(".av");if(!av)return;
+    if(txt.includes("👻 Удалённый аккаунт")&&av.dataset.st!=="del"){av.dataset.st="del";av.innerHTML=GHOST_AV;}
+    else if(txt.includes("❄️ Аккаунт заморожен")&&av.dataset.st!=="frz"){av.dataset.st="frz";av.innerHTML=FRZ_AV;}
+  });
+},500);
+
+const _prof2=window.openUserProf;
+window.openUserProf=function(lg){
+  _prof2(lg);let u=dbU[lg];if(!u)return;
+  let av=$("#infoBody .av");
+  if(av&&u._isDel)av.innerHTML=GHOST_AV;
+  else if(av&&u._isFrz)av.innerHTML=FRZ_AV;
+};
