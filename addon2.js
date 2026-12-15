@@ -50,7 +50,100 @@
     $("infoBody").innerHTML = h; openM("infoMod");
   };
 
+  let stories = [], stView = { list: [], idx: 0, timer: null }, ed = { img: null, color: "#00e5ff", paths: [], curPath: null, texts: [], ttl: 24 };
+  function parseMeta(t) { try { if (t && t.startsWith("ST::")) return JSON.parse(t.slice(4)); } catch (e) {} return null; }
+
+  async function loadStories() {
+    if (typeof sb !== "function" || typeof uL === "undefined" || !uL) return;
+    let res = await sb("app_messages?room_id=eq.__STORIES__&order=created_at.desc&limit=60");
+    if (Array.isArray(res)) {
+      let now = Date.now();
+      stories = res.filter((x) => { let m = parseMeta(x.t); return m && m.exp > now; });
+    }
+    renderStoriesBar();
+  }
+  setInterval(loadStories, 8000);
+  setTimeout(loadStories, 1000);
+
+  function renderStoriesBar() {
+    if (typeof uL === "undefined" || !uL) return;
+    let srch = document.querySelector('input[placeholder*="Поиск"]') || document.getElementById("cList");
+    if (!srch) return;
+    let target = srch.id === "cList" ? srch : srch.parentNode;
+    let bar = document.getElementById("stBar2");
+    if (!bar) { bar = document.createElement("div"); bar.id = "stBar2"; bar.style.cssText = "display:flex;gap:12px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--brd);background:var(--bar);align-items:center"; target.parentNode.insertBefore(bar, target); }
+    let byUser = {}; stories.forEach((s) => { if (!byUser[s.lg]) byUser[s.lg] = []; byUser[s.lg].push(s); });
+    let seenIds = JSON.parse(localStorage.getItem("tm_st_seen") || "[]");
+    let me = (typeof dbU !== "undefined" && dbU[uL]) || { d: uL };
+    let myAv = me.av ? '<img src="' + me.av + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">' : '<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">' + (me.d || uL)[0].toUpperCase() + "</div>";
+    let h = '<div onclick="openStoryCreator2()" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">' + myAv + '<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
+    Object.keys(byUser).forEach((lg) => {
+      let list = byUser[lg], u = (typeof dbU !== "undefined" && dbU[lg]) || { d: lg }, allSeen = list.every((x) => seenIds.includes(x.id));
+      let brd = allSeen ? "2px solid #555" : "2.5px solid #00e5ff";
+      h += '<div onclick="openStoryViewer2(\'' + lg + '\')" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;padding:2px;border:' + brd + '"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1c2c38;font-weight:700">' + (u.av && seeA(u) ? '<img src="' + u.av + '" style="width:100%;height:100%;object-fit:cover">' : (u.d || lg)[0].toUpperCase()) + '</div></div><span style="font-size:11px;margin-top:4px;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (lg === uL ? "Вы" : u.d) + "</span></div>";
+    });
+    bar.innerHTML = h;
+  }
+  window.openStoryCreator2 = function () {
+    ed = { img: null, color: "#00e5ff", paths: [], curPath: null, texts: [], ttl: 24 };
+    let m = document.getElementById("stEdMod2");
+    if (!m) { m = document.createElement("div"); m.id = "stEdMod2"; m.style.cssText = "position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column"; document.body.appendChild(m); }
+    m.style.display = "flex";
+    m.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:rgba(0,0,0,.7)"><button class="t" style="margin:0;padding:6px 12px" onclick="document.getElementById(\'stEdMod2\').style.display=\'none\'">✕</button><div style="display:flex;gap:8px;align-items:center"><input type="color" value="#00e5ff" onchange="ed.color=this.value" style="width:32px;height:32px;border:none;background:none;padding:0"><button class="t" style="margin:0;padding:6px 10px" onclick="stAddText2()">Aa Текст</button><button class="t" style="margin:0;padding:6px 10px" onclick="stUndo2()">↩️</button><label class="t" style="margin:0;padding:6px 10px;cursor:pointer">🖼 Фото<input type="file" accept="image/*" style="display:none" onchange="stPickImg2(this)"></label></div></div><div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden"><canvas id="stCvs2" width="360" height="540" style="max-width:100%;max-height:100%;border-radius:12px;touch-action:none"></canvas></div><div style="padding:10px;background:#111b21"><div style="display:flex;gap:6px;margin-bottom:8px;justify-content:center"><button class="t stTtlBtn2" data-h="5" onclick="stSetTtl2(5)" style="margin:0;padding:4px 10px;font-size:12px">⏱ 5 ч</button><button class="t stTtlBtn2" data-h="12" onclick="stSetTtl2(12)" style="margin:0;padding:4px 10px;font-size:12px">⏱ 12 ч</button><button class="t stTtlBtn2" data-h="24" onclick="stSetTtl2(24)" style="margin:0;padding:4px 10px;font-size:12px;border:1px solid #00e5ff;color:#00e5ff">⏱ 24 ч</button><button class="t stTtlBtn2" data-h="48" onclick="stSetTtl2(48)" style="margin:0;padding:4px 10px;font-size:12px">⏱ 48 ч</button></div><div class="row"><input id="stCap2" placeholder="Добавить подпись..." style="margin:0"><button style="margin:0;background:#00a884;color:#fff" onclick="publishStory2()">➤</button></div></div>';
+    let c = document.getElementById("stCvs2");
+    const pos = (e) => { let rc = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return { x: (t.clientX - rc.left) * (c.width / rc.width), y: (t.clientY - rc.top) * (c.height / rc.height) }; };
+    const start = (e) => { e.preventDefault(); ed.curPath = { c: ed.color, pts: [pos(e)] }; ed.paths.push(ed.curPath); };
+    const move = (e) => { if (!ed.curPath) return; e.preventDefault(); ed.curPath.pts.push(pos(e)); redraw2(); };
+    c.onmousedown = start; c.onmousemove = move; window.onmouseup = () => { ed.curPath = null; };
+    c.ontouchstart = start; c.ontouchmove = move; c.ontouchend = () => { ed.curPath = null; };
+    redraw2();
+  };
+  window.stSetTtl2 = (h) => { ed.ttl = h; document.querySelectorAll(".stTtlBtn2").forEach((b) => { let act = Number(b.dataset.h) === h; b.style.border = act ? "1px solid #00e5ff" : ""; b.style.color = act ? "#00e5ff" : ""; }); };
+  window.stUndo2 = () => { if (ed.texts.length) ed.texts.pop(); else ed.paths.pop(); redraw2(); };
+  window.stAddText2 = () => { let t = prompt("Введите текст на фото:"); if (t) { ed.texts.push({ t: t, x: 180, y: 270, c: ed.color }); redraw2(); } };
+  window.stPickImg2 = (inp) => { let f = inp.files && inp.files[0]; if (!f) return; let r = new FileReader(); r.onload = (e) => { let im = new Image(); im.onload = () => { ed.img = im; redraw2(); }; im.src = e.target.result; }; r.readAsDataURL(f); };
+  function redraw2() {
+    let c = document.getElementById("stCvs2"); if (!c) return;
+    let ctx = c.getContext("2d"), g = ctx.createLinearGradient(0, 0, c.width, c.height);
+    g.addColorStop(0, "#0f2027"); g.addColorStop(0.5, "#203a43"); g.addColorStop(1, "#2c5364");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+    if (ed.img) { let r = Math.min(c.width / ed.img.width, c.height / ed.img.height), nw = ed.img.width * r, nh = ed.img.height * r; ctx.drawImage(ed.img, (c.width - nw) / 2, (c.height - nh) / 2, nw, nh); }
+    ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ed.paths.forEach((p) => { if (p.pts.length < 2) return; ctx.strokeStyle = p.c; ctx.beginPath(); ctx.moveTo(p.pts[0].x, p.pts[0].y); p.pts.forEach((pt) => ctx.lineTo(pt.x, pt.y)); ctx.stroke(); });
+    ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center";
+    ed.texts.forEach((tx) => { ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(20, tx.y - 24, c.width - 40, 34); ctx.fillStyle = tx.c; ctx.fillText(tx.t, tx.x, tx.y); });
+  }
+  window.publishStory2 = async function () {
+    let c = document.getElementById("stCvs2"), cap = document.getElementById("stCap2").value.trim(), now = Date.now();
+    let meta = { exp: now + ed.ttl * 3600000, ttl: ed.ttl, cap: cap, views: new Array() };
+    document.getElementById("stEdMod2").style.display = "none";
+    await sb("app_rooms", "POST", { id: "__STORIES__", tp: "chn", pub: 1, own: "sys", mem: new Array(), n: "Stories", cnt: 0, last: "", lw: "", typ: {} });
+    await sb("app_messages", "POST", { id: "ST_" + now, room_id: "__STORIES__", w: uN, lg: uL, nk: eqN, t: "ST::" + JSON.stringify(meta), img: c.toDataURL("image/jpeg", 0.72), tm: ed.ttl + "ч", ru: {}, created_at: now });
+    loadStories();
+  };
+  window.openStoryViewer2 = function (lg) { let list = stories.filter((x) => x.lg === lg); if (!list.length) return; stView = { list: list, idx: 0, timer: null }; showOne2(); };
+  function showOne2() {
+    clearTimeout(stView.timer);
+    let s = stView.list[stView.idx]; if (!s) { closeSt2(); return; }
+    let meta = parseMeta(s.t) || { cap: "", views: new Array() }, seenIds = JSON.parse(localStorage.getItem("tm_st_seen") || "[]");
+    if (!seenIds.includes(s.id)) { seenIds.push(s.id); localStorage.setItem("tm_st_seen", JSON.stringify(seenIds)); renderStoriesBar(); }
+    if (s.lg !== uL && !(meta.views || new Array()).includes(uL)) { meta.views = (meta.views || new Array()).concat(new Array(uL)); sb("app_messages?id=eq." + encodeURIComponent(s.id), "PATCH", { t: "ST::" + JSON.stringify(meta) }); }
+    let v = document.getElementById("stViewMod2");
+    if (!v) { v = document.createElement("div"); v.id = "stViewMod2"; v.style.cssText = "position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column"; document.body.appendChild(v); }
+    v.style.display = "flex";
+    let bars = stView.list.map((_, i) => '<div style="flex:1;height:3px;border-radius:2px;background:' + (i <= stView.idx ? "#00e5ff" : "rgba(255,255,255,.3)") + '"></div>').join("");
+    let u = (typeof dbU !== "undefined" && dbU[s.lg]) || { d: s.w };
+    v.innerHTML = '<div style="display:flex;gap:4px;padding:10px 10px 4px">' + bars + '</div><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px"><div style="display:flex;align-items:center;gap:8px"><b>' + (u.d || s.w) + '</b><span class="sub">⏱ ' + s.tm + '</span></div><div style="display:flex;gap:8px">' + (s.lg === uL ? '<span class="sub" style="align-self:center">👁 ' + (meta.views || new Array()).length + '</span><button class="d" style="margin:0;padding:4px 8px" onclick="delSt2(\'' + s.id + '\')">🗑</button>' : "") + '<button class="t" style="margin:0;padding:4px 10px" onclick="closeSt2()">✕</button></div></div><div onclick="nextSt2()" style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden"><img src="' + s.img + '" style="max-width:100%;max-height:100%;object-fit:contain">' + (meta.cap ? '<div style="position:absolute;bottom:16px;left:12px;right:12px;background:rgba(0,0,0,.65);padding:10px;border-radius:12px;text-align:center">' + meta.cap + "</div>" : "") + "</div>" + (s.lg !== uL ? '<div class="row" style="padding:10px;background:#111b21"><input id="stRep2" placeholder="Ответить на историю..." style="margin:0"><button style="margin:0" onclick="repSt2(\'' + s.lg + '\')">➤</button></div>' : "");
+    stView.timer = setTimeout(nextSt2, 5000);
+  }
+  window.nextSt2 = () => { stView.idx++; if (stView.idx >= stView.list.length) closeSt2(); else showOne2(); };
+  window.closeSt2 = () => { clearTimeout(stView.timer); let v = document.getElementById("stViewMod2"); if (v) v.style.display = "none"; };
+  window.delSt2 = async (id) => { await sb("app_messages?id=eq." + encodeURIComponent(id), "DELETE"); closeSt2(); loadStories(); };
+  window.repSt2 = async (lg) => { let t = document.getElementById("stRep2").value.trim(); if (!t) return; closeSt2(); await startDM(lg); setTimeout(() => pushM({ t: "📖 Ответ на историю: " + t }, "📖 Ответ на историю: " + t), 400); };
+
   setInterval(function () {
+    if (typeof uL === "undefined" || !uL) return;
+    renderStoriesBar();
     if (typeof dbU !== "undefined") {
       Object.values(dbU).forEach((u) => {
         let isDel = !!u.del_reason, isFrz = !isDel && u.ban && (u.ban_until === 0 || u.ban_until > Date.now());
@@ -65,7 +158,7 @@
       });
     }
     if (typeof cur !== "undefined" && cur && cur.tp === "dm" && typeof dbU !== "undefined") {
-      let otherLg = (cur.mem || []).find((x) => x !== uL), u = otherLg ? dbU[otherLg] : null;
+      let otherLg = (cur.mem || new Array()).find((x) => x !== uL), u = otherLg ? dbU[otherLg] : null;
       let inBar = document.getElementById("inBar"), delBar = document.getElementById("cDelBar");
       if (u && u.del_reason) {
         if (inBar) inBar.style.display = "none";
@@ -84,118 +177,5 @@
       let txt = (b.innerText || "").trim();
       for (let k in STK2) { if (txt.startsWith("[Стикер] " + k)) { b.dataset.stk2 = "1"; let tm = b.querySelector(".tm, span:last-child"), tmH = tm ? tm.outerHTML : ""; b.style.cssText = "background:transparent!important;box-shadow:none!important;border:none!important;padding:2px!important"; b.innerHTML = '<div style="display:inline-flex;flex-direction:column;align-items:center">' + STK2[k] + '<div style="background:rgba(0,0,0,.5);padding:2px 8px;border-radius:10px;margin-top:2px">' + tmH + "</div></div>"; } }
     });
-  }, 350);
-
-  let stories = [], stView = { list: [], idx: 0, timer: null }, ed = { img: null, color: "#00e5ff", paths: [], curPath: null, texts: [], ttl: 24 };
-  function parseMeta(t) { try { if (t && t.startsWith("ST::")) return JSON.parse(t.slice(4)); } catch (e) {} return null; }
-
-  async function loadStories() {
-    if (typeof sb !== "function" || typeof uL === "undefined" || !uL) return;
-    let res = await sb("app_messages?room_id=eq.__STORIES__&order=created_at.desc&limit=60");
-    if (!Array.isArray(res)) return;
-    let now = Date.now();
-    stories = res.filter((x) => { let m = parseMeta(x.t); return m && m.exp > now; });
-    renderStoriesBar();
-  }
-  setInterval(loadStories, 8000);
-  setTimeout(loadStories, 1200);
-
-  function renderStoriesBar() {
-    let srch = document.querySelector('input[placeholder*="Поиск"]'), cList = document.getElementById("cList");
-    let target = (srch && srch.parentNode) || cList;
-    if (!target || typeof uL === "undefined" || !uL) return;
-    let bar = document.getElementById("stBar2");
-    if (!bar) { bar = document.createElement("div"); bar.id = "stBar2"; bar.style.cssText = "display:flex;gap:12px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--brd);background:var(--bar);align-items:center"; target.parentNode.insertBefore(bar, target); }
-    let byUser = {}; stories.forEach((s) => { if (!byUser[s.lg]) byUser[s.lg] = []; byUser[s.lg].push(s); });
-    let seenIds = JSON.parse(localStorage.getItem("tm_st_seen") || "[]");
-    let me = (typeof dbU !== "undefined" && dbU[uL]) || { d: uL };
-    let myAv = me.av ? '<img src="' + me.av + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">' : '<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">' + (me.d || uL)[0].toUpperCase() + "</div>";
-    let h = '<div onclick="openStoryCreator2()" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">' + myAv + '<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
-    Object.keys(byUser).forEach((lg) => {
-      let list = byUser[lg], u = (typeof dbU !== "undefined" && dbU[lg]) || { d: lg }, allSeen = list.every((x) => seenIds.includes(x.id));
-      let brd = allSeen ? "2px solid #555" : "2.5px solid #00e5ff";
-      h += '<div onclick="openStoryViewer2(\'' + lg + '\')" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;padding:2px;border:' + brd + '"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1c2c38;font-weight:700">' + (u.av && seeA(u) ? '<img src="' + u.av + '" style="width:100%;height:100%;object-fit:cover">' : (u.d || lg)[0].toUpperCase()) + '</div></div><span style="font-size:11px;margin-top:4px;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (lg === uL ? "Вы" : u.d) + "</span></div>";
-    });
-    bar.innerHTML = h;
-  }
-
-  window.openStoryCreator2 = function () {
-    ed = { img: null, color: "#00e5ff", paths: [], curPath: null, texts: [], ttl: 24 };
-    let m = document.getElementById("stEdMod2");
-    if (!m) { m = document.createElement("div"); m.id = "stEdMod2"; m.style.cssText = "position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column"; document.body.appendChild(m); }
-    m.style.display = "flex";
-    m.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:rgba(0,0,0,.7)"><button class="t" style="margin:0;padding:6px 12px" onclick="document.getElementById(\'stEdMod2\').style.display=\'none\'">✕</button><div style="display:flex;gap:8px;align-items:center"><input type="color" value="#00e5ff" onchange="stSetCol2(this.value)" style="width:32px;height:32px;border:none;background:none;padding:0"><button class="t" style="margin:0;padding:6px 10px" onclick="stAddText2()">Aa Текст</button><button class="t" style="margin:0;padding:6px 10px" onclick="stUndo2()">↩️</button><label class="t" style="margin:0;padding:6px 10px;cursor:pointer">🖼 Фото<input type="file" accept="image/*" style="display:none" onchange="stPickImg2(this)"></label></div></div><div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden"><canvas id="stCvs2" width="360" height="540" style="max-width:100%;max-height:100%;border-radius:12px;touch-action:none"></canvas></div><div style="padding:10px;background:#111b21"><div style="display:flex;gap:6px;margin-bottom:8px;justify-content:center">' + [5, 12, 24, 48].map((h) => '<button class="t stTtlBtn2" data-h="' + h + '" onclick="stSetTtl2(' + h + ')" style="margin:0;padding:4px 10px;font-size:12px;' + (h === 24 ? "border:1px solid #00e5ff;color:#00e5ff" : "") + '">⏱ ' + h + " ч</button>").join("") + '</div><div class="row"><input id="stCap2" placeholder="Добавить подпись..." style="margin:0"><button style="margin:0;background:#00a884;color:#fff" onclick="publishStory2()">➤</button></div></div>';
-    let c = document.getElementById("stCvs2");
-    const pos = (e) => { let rc = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return { x: (t.clientX - rc.left) * (c.width / rc.width), y: (t.clientY - rc.top) * (c.height / rc.height) }; };
-    const start = (e) => { e.preventDefault(); ed.curPath = { c: ed.color, pts: [pos(e)] }; ed.paths.push(ed.curPath); };
-    const move = (e) => { if (!ed.curPath) return; e.preventDefault(); ed.curPath.pts.push(pos(e)); redraw2(); };
-    c.onmousedown = start; c.onmousemove = move; window.onmouseup = () => { ed.curPath = null; };
-    c.ontouchstart = start; c.ontouchmove = move; c.ontouchend = () => { ed.curPath = null; };
-    redraw2();
-  };
-  window.stSetCol2 = (c) => { ed.color = c; };
-  window.stSetTtl2 = (h) => { ed.ttl = h; document.querySelectorAll(".stTtlBtn2").forEach((b) => { let act = Number(b.dataset.h) === h; b.style.border = act ? "1px solid #00e5ff" : ""; b.style.color = act ? "#00e5ff" : ""; }); };
-  window.stUndo2 = () => { if (ed.texts.length) ed.texts.pop(); else ed.paths.pop(); redraw2(); };
-  window.stAddText2 = () => { let t = prompt("Введите текст на фото:"); if (t) { ed.texts.push({ t: t, x: 180, y: 270, c: ed.color }); redraw2(); } };
-  window.stPickImg2 = (inp) => { let f = inp.files && inp.files[0]; if (!f) return; let r = new FileReader(); r.onload = (e) => { let im = new Image(); im.onload = () => { ed.img = im; redraw2(); }; im.src = e.target.result; }; r.readAsDataURL(f); };
-  function redraw2() {
-    let c = document.getElementById("stCvs2"); if (!c) return;
-    let ctx = c.getContext("2d"), g = ctx.createLinearGradient(0, 0, c.width, c.height);
-    g.addColorStop(0, "#0f2027"); g.addColorStop(0.5, "#203a43"); g.addColorStop(1, "#2c5364");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-    if (ed.img) { let r = Math.min(c.width / ed.img.width, c.height / ed.img.height), nw = ed.img.width * r, nh = ed.img.height * r; ctx.drawImage(ed.img, (c.width - nw) / 2, (c.height - nh) / 2, nw, nh); }
-    ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ed.paths.forEach((p) => { if (p.pts.length < 2) return; ctx.strokeStyle = p.c; ctx.beginPath(); ctx.moveTo(p.pts[0].x, p.pts[0].y); p.pts.forEach((pt) => ctx.lineTo(pt.x, pt.y)); ctx.stroke(); });
-    ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center";
-    ed.texts.forEach((tx) => { ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(20, tx.y - 24, c.width - 40, 34); ctx.fillStyle = tx.c; ctx.fillText(tx.t, tx.x, tx.y); });
-  }
-  window.publishStory2 = async function () {
-    let c = document.getElementById("stCvs2"), cap = document.getElementById("stCap2").value.trim(), now = Date.now();
-    let meta = { exp: now + ed.ttl * 3600000, ttl: ed.ttl, cap: cap, views: [] };
-    document.getElementById("stEdMod2").style.display = "none";
-    await sb("app_messages", "POST", { id: "ST_" + now, room_id: "__STORIES__", w: uN, lg: uL, nk: eqN, t: "ST::" + JSON.stringify(meta), img: c.toDataURL("image/jpeg", 0.72), tm: ed.ttl + "ч", ru: {}, created_at: now });
-    loadStories();
-  };
-  window.openStoryViewer2 = function (lg) { let list = stories.filter((x) => x.lg === lg); if (!list.length) return; stView = { list: list, idx: 0, timer: null }; showOne2(); };
-  function showOne2() {
-    clearTimeout(stView.timer);
-    let s = stView.list[stView.idx]; if (!s) { closeSt2(); return; }
-    let meta = parseMeta(s.t) || { cap: "", views: [] }, seenIds = JSON.parse(localStorage.getItem("tm_st_seen") || "[]");
-    if (!seenIds.includes(s.id)) { seenIds.push(s.id); localStorage.setItem("tm_st_seen", JSON.stringify(seenIds)); renderStoriesBar(); }
-    if (s.lg !== uL && !(meta.views || []).includes(uL)) { meta.views = (meta.views || []).concat([uL]); sb("app_messages?id=eq." + encodeURIComponent(s.id), "PATCH", { t: "ST::" + JSON.stringify(meta) }); }
-    let v = document.getElementById("stViewMod2");
-    if (!v) { v = document.createElement("div"); v.id = "stViewMod2"; v.style.cssText = "position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column"; document.body.appendChild(v); }
-    v.style.display = "flex";
-    let bars = stView.list.map((_, i) => '<div style="flex:1;height:3px;border-radius:2px;background:' + (i <= stView.idx ? "#00e5ff" : "rgba(255,255,255,.3)") + '"></div>').join("");
-    let u = (typeof dbU !== "undefined" && dbU[s.lg]) || { d: s.w };
-    v.innerHTML = '<div style="display:flex;gap:4px;padding:10px 10px 4px">' + bars + '</div><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px"><div style="display:flex;align-items:center;gap:8px"><b>' + (u.d || s.w) + '</b><span class="sub">⏱ ' + s.tm + '</span></div><div style="display:flex;gap:8px">' + (s.lg === uL ? '<span class="sub" style="align-self:center">👁 ' + (meta.views || []).length + '</span><button class="d" style="margin:0;padding:4px 8px" onclick="delSt2(\'' + s.id + '\')">🗑</button>' : "") + '<button class="t" style="margin:0;padding:4px 10px" onclick="closeSt2()">✕</button></div></div><div onclick="nextSt2()" style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden"><img src="' + s.img + '" style="max-width:100%;max-height:100%;object-fit:contain">' + (meta.cap ? '<div style="position:absolute;bottom:16px;left:12px;right:12px;background:rgba(0,0,0,.65);padding:10px;border-radius:12px;text-align:center">' + meta.cap + "</div>" : "") + "</div>" + (s.lg !== uL ? '<div class="row" style="padding:10px;background:#111b21"><input id="stRep2" placeholder="Ответить на историю..." style="margin:0"><button style="margin:0" onclick="repSt2(\'' + s.lg + '\')">➤</button></div>' : "");
-    stView.timer = setTimeout(nextSt2, 5000);
-  }
-  window.nextSt2 = () => { stView.idx++; if (stView.idx >= stView.list.length) closeSt2(); else showOne2(); };
-  window.closeSt2 = () => { clearTimeout(stView.timer); let v = document.getElementById("stViewMod2"); if (v) v.style.display = "none"; };
-  window.delSt2 = async (id) => { await sb("app_messages?id=eq." + encodeURIComponent(id), "DELETE"); closeSt2(); loadStories(); };
-  window.repSt2 = async (lg) => { let t = document.getElementById("stRep2").value.trim(); if (!t) return; closeSt2(); await startDM(lg); setTimeout(() => pushM({ t: "📖 Ответ на историю: " + t }, "📖 Ответ на историю: " + t), 400); };
-
-  // Фикс разрешения микрофона в APK при нажатии на кнопку записи
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("[onclick*='togRec'], [onclick*='startRec']") && window.TayNative?.reqMic) window.TayNative.reqMic();
-  }, true);
+  }, 400);
 })();
-setInterval(function(){
-  if(typeof uL==="undefined"||!uL)return;
-  if(!window._stRoomOk&&typeof sb==="function"){
-    window._stRoomOk=1;
-    sb("app_rooms","POST",{id:"__STORIES__",tp:"chn",pub:1,own:"sys",mem:[],n:"Stories",cnt:0,last:"",lw:"",typ:{}});
-  }
-  let srch=document.querySelector('input[placeholder*="Поиск"]')||document.getElementById("cList");
-  if(!srch)return;
-  let target=srch.id==="cList"?srch:srch.parentNode;
-  if(!document.getElementById("stBar2")){
-    let bar=document.createElement("div");bar.id="stBar2";
-    bar.style.cssText="display:flex;gap:12px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--brd);background:var(--bar);align-items:center";
-    target.parentNode.insertBefore(bar,target);
-    let me=(typeof dbU!=="undefined"&&dbU[uL])||{d:uL};
-    let myAv=me.av?'<img src="'+me.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">'+(me.d||uL)[0].toUpperCase()+'</div>';
-    bar.innerHTML='<div onclick="openStoryCreator2()" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">'+myAv+'<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
-  }
-},600);
