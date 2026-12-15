@@ -16,7 +16,7 @@ jobs:
           java-version: '21'
       - name: Patch Features & Setup Capacitor
         run: |
-          mkdir web
+          mkdir web && cp addon.js web/addon.js
           python3 - << 'PY'
           import re, subprocess
           with open("index.html", "r", encoding="utf-8") as f:
