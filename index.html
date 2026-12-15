@@ -66,7 +66,7 @@ input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px
 .tdots i{width:4px;height:4px;border-radius:50%;background:var(--acc);animation:td 1.2s infinite}
 .tdots i:nth-child(2){animation-delay:.2s}.tdots i:nth-child(3){animation-delay:.4s}
 @keyframes td{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-3px);opacity:1}}
-.spin{width:14px;height:14px;border:2px solid var(--acc);border-top-color:transparent;border-radius:50%;display:inline-block;animation:sp .8s linear infinite}
+.spin{width:16px;height:16px;border:2.2px solid transparent;border-top-color:#00e5ff;border-right-color:#00e5ff;border-radius:50%;animation:ytspin .75s cubic-bezier(.4,0,.2,1) infinite;display:inline-block}@keyframes ytspin{0%{transform:rotate(0deg)}50%{transform:rotate(200deg)}100%{transform:rotate(360deg)}}
 @keyframes sp{to{transform:rotate(360deg)}}
 .frozen{pointer-events:none;opacity:.5}
 .wp-bg0{background-color:var(--bg)}
@@ -74,7 +74,7 @@ input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px
 .wp-bg2{background:linear-gradient(135deg,#004d40,#001f1b)}
 .wp-bg3{background:radial-gradient(circle at center,#3e2723,#0d0807)}
 .wp-bg4{background:linear-gradient(160deg,#311b92,#09091e 60%,#006064)}
-.wp-bg5{background:repeating-linear-gradient(45deg,rgba(0,229,255,.06) 0,rgba(0,229,255,.06) 10px,transparent 10px,transparent 20px),#090d16}
+.wp-win{background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.18) 2px,transparent 3px),radial-gradient(circle at 75% 40%,rgba(179,229,252,.22) 2.5px,transparent 4px),radial-gradient(circle at 45% 75%,rgba(255,255,255,.15) 2px,transparent 3px),linear-gradient(160deg,#081b29,#0f344d,#164b6b);background-size:90px 90px,130px 130px,110px 110px,100% 100%}.wp-bg5{background:repeating-linear-gradient(45deg,rgba(0,229,255,.06) 0,rgba(0,229,255,.06) 10px,transparent 10px,transparent 20px),#090d16}
 </style>
 </head>
 <body>
@@ -155,7 +155,7 @@ input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px
 <script>
 const VER=3.0,URL="https://urwbwhqgfwgqfoiigrhp.supabase.co",KEY="sb_publishable_8hIogIiS7PQfNWX7mD4C2A_S7XPldAD";
 const NKS=[{id:"",n:"Обычный",p:0,c:""},{id:"nk-rain",n:"Радужный",p:4500,c:"nk-rain"},{id:"nk-gold",n:"Золотой",p:6200,c:"nk-gold"},{id:"nk-cyber",n:"Кибер",p:8500,c:"nk-cyber"},{id:"nk-tox",n:"Токсик",p:12000,c:"nk-tox"}];
-const WPS=[{id:"wp-bg0",n:"Стандартные",p:0},{id:"wp-bg1",n:"Глубокий космос",p:3000},{id:"wp-bg2",n:"Изумрудный шёлк",p:4200},{id:"wp-bg3",n:"Золотой карбон",p:5500},{id:"wp-bg4",n:"Киберпанк неон",p:7000},{id:"wp-bg5",n:"Матрица Tay",p:8500}];
+const WPS=[{id:"wp-bg0",n:"Стандартные",p:0},{id:"wp-bg1",n:"Глубокий космос",p:3000},{id:"wp-bg2",n:"Изумрудный шёлк",p:4200},{id:"wp-bg3",n:"Золотой карбон",p:5500},{id:"wp-bg4",n:"Киберпанк неон",p:7000},{id:"wp-bg5",n:"Матрица Tay",p:8500},{id:"wp-win",n:"❄️ Зимняя сказка",p:9500,win:1}];
 const QP=[{id:"q1",t:"Первое слово",d:"1 сообщение",r:400,k:"m",g:1},{id:"q2",t:"Активный",d:"15 сообщений",r:800,k:"m",g:15},{id:"q3",t:"Голос",d:"1 голосовое",r:600,k:"v",g:1},{id:"q4",t:"Лицо клуба",d:"Фото-аватарка",r:500,k:"a",g:1},{id:"q5",t:"Организатор",d:"Создать чат",r:700,k:"g",g:1},{id:"q6",t:"Компания",d:"40 сообщений",r:1100,k:"m",g:40},{id:"q7",t:"Болтун",d:"80 сообщений",r:1500,k:"m",g:80},{id:"q8",t:"Радио",d:"5 голосовых",r:950,k:"v",g:5},{id:"q9",t:"Фотокор",d:"3 медиа",r:750,k:"p",g:3},{id:"q10",t:"Эмоции",d:"10 реакций",r:650,k:"r",g:10},{id:"q11",t:"Собеседник",d:"5 ответов",r:700,k:"q",g:5},{id:"q12",t:"Друг",d:"2 ЛС",r:800,k:"d",g:2},{id:"q13",t:"Лидер",d:"2 группы",r:1000,k:"g",g:2},{id:"q14",t:"Легенда",d:"150 сообщений",r:2000,k:"m",g:150},{id:"q15",t:"Подкастер",d:"12 голосовых",r:1400,k:"v",g:12}];
 let aM=0,tab=0,uL="",uP="",uN="",uA="",uS="",uB="",uPr={ls:"all",av:"all"},uC=[],uBl=[],tay=0,eqN="",owN=[""],owNeo=0,owWp=["wp-bg0"],glWp="wp-bg0",thm="dark";
 let st={m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},cl=[],aq=["q1","q2","q3","q4","q5"],qn=0,dbU={},rms=[],cur=null,tm=null,bg=null,qt=null,snap="",rep=null,cPub=1,rec=null,chk=[],msgs=[],tChat=null,lTyp=0,lPng=0,nSt="ok",busy=0,boot=0,minV=1,sOff=false,lRst=Number(localStorage.getItem("tm_rst")||0),rstU=0,banS=null;
@@ -189,17 +189,17 @@ async function sb(p,m="GET",b=null,pr=""){
   try{let o={method:m,headers:h};if(b!==null)o.body=JSON.stringify(b);let r=await fetch(URL+"/rest/v1/"+p,o);busy=0;if(!r.ok){window._e="Код "+r.status+": "+await r.text();return null}let t=await r.text();return t?JSON.parse(t):[]}
   catch(e){busy=0;window._e=e.message;if(dev(uL))setNet("off");return null}
 }
-const saveLoc=()=>uL&&localStorage.setItem("tm_p",JSON.stringify({l:uL,p:uP,d:uN,av:uA,sid:uS,bio:uB,priv:uPr,con:uC,blk:uBl,tay,nk:eqN,onk:owN,neo:owNeo,owWp,glWp,st,cl,aq,qn}));
+const saveLoc=()=>uL&&localStorage.setItem("tm_p",JSON.stringify({l:uL,p:uP,d:uN,av:uA,sid:uS,bio:uB,priv:uPr,con:uC,blk:uBl,tay,nk:eqN,onk:owN,neo:owNeo,ow_wp:owWp,gl_wp:glWp,owWp,glWp,st,cl,aq,qn}));
 function chkBan(u){if(!u||dev(u.l))return false;let b=Number(u.ban_until||0);if(u.ban&&(b===0||b>Date.now())){banS={u:b,r:u.ban_reason||"Нарушение"};updNet();return true}banS=null;$("banMod").style.display="none";return false}
 function applyU(u,sk){
   uL=u.l;uN=u.d;uA=u.av||"";uS=u.sid||(dev(uL)?"0001":"1005");uB=u.bio||"";uPr=Object.assign({ls:"all",av:"all"},u.priv||{});uC=u.con||[];uBl=u.blk||[];
-  tay=u.tay??0;eqN=u.nk||"";owN=u.onk||[""];owNeo=u.neo||0;owWp=u.owWp||["wp-bg0"];glWp=u.glWp||"wp-bg0";
+  tay=u.tay??0;eqN=u.nk||"";owN=u.onk||[""];owWp=u.ow_wp||owWp;glWp=u.gl_wp||glWp;owNeo=u.neo||0;owWp=u.owWp||["wp-bg0"];glWp=u.glWp||"wp-bg0";
   st=Object.assign({m:0,v:0,a:0,g:0,p:0,r:0,q:0,d:0},u.st||{});cl=u.cl||[];aq=u.aq||["q1","q2","q3","q4","q5"];qn=u.qn||0;
   setThm();if(!sk)saveLoc();$("authBox").style.display="none";$("appBox").style.display="flex";chkBan(u);boot=Date.now()+800;
   if(qt)clearInterval(qt);qt=setInterval(()=>{$("tab1").style.display!=="none"&&renderQ()},15e3);
   if(bg)clearInterval(bg);bg=setInterval(poll,2200);setInterval(updNet,250);$("tayBal").innerText=tay+" Tay";swTab(0);if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList));if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList));
 }
-const syncU=()=>uL&&(saveLoc(),sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{d:uN,av:uA,sid:uS,bio:uB,priv:uPr,con:uC,blk:uBl,tay,nk:eqN,onk:owN,neo:owNeo,st,cl,aq,qn,on:Date.now()}));
+const syncU=()=>uL&&(saveLoc(),sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{d:uN,av:uA,sid:uS,bio:uB,priv:uPr,con:uC,blk:uBl,tay,nk:eqN,onk:owN,neo:owNeo,ow_wp:owWp,gl_wp:glWp,st,cl,aq,qn,on:Date.now()}));
 async function doAuth(){
   let b=$("aBtn"),l=$("aUser").value.trim().toLowerCase(),p=$("aPass").value.trim(),d=$("aDisp").value.trim();
   if(!l||!p)return alert("Введите данные!");if(aM&&!d)return alert("Введите имя!");b.innerText="...";
@@ -294,7 +294,7 @@ async function loadM(sl){
   if(cur.tp==="dm"&&!netBlk())rs.filter(m=>m.lg!==uL&&!m.ru?._seen).forEach(m=>{m.ru=Object.assign({},m.ru||{},{_seen:1});sb("app_messages?id=eq."+encodeURIComponent(m.id),"PATCH",{ru:m.ru})});
   let sn=JSON.stringify(rs)+(ou.on||0);if(sn===snap)return;snap=sn;let f=$("feed"),bot=f.scrollHeight-f.scrollTop-f.clientHeight<120;f.innerHTML="";
   rs.forEach(m=>{
-    let me=m.lg===uL,su=dbU[m.lg]||{d:m.w,av:""},row=document.createElement("div");row.className="mrow "+(me?"me":"oth");
+    let dLbl=fmtDay(m.created_at);if(dLbl&&dLbl!==lastD){lastD=dLbl;let dv=document.createElement("div");dv.style.cssText="text-align:center;margin:10px 0";dv.innerHTML='<span style="background:rgba(0,0,0,.35);color:#fff;font-size:11px;padding:3px 10px;border-radius:12px">'+dLbl+'</span>';b.appendChild(dv)}let me=m.lg===uL,su=dbU[m.lg]||{d:m.w,av:""},row=document.createElement("div");row.className="mrow "+(me?"me":"oth");
     let av=!me?avH(su.d,seeA(su)?su.av:"","xs",0):"";
     let h=(!me&&cur.tp!=="dm"?'<div style="font-size:11px;font-weight:bold;margin-bottom:2px">'+nkH(m.w,m.nk,dev(m.lg))+'</div>':"")+(m.rep?'<div class="repq"><b>'+esc(m.rep.w)+':</b> '+esc(m.rep.t)+'</div>':"")+(m.img?(m.img.startsWith("data:video")?'<video controls src="'+m.img+'" style="max-width:100%;border-radius:10px;margin-bottom:4px"></video>':'<img src="'+m.img+'" style="max-width:100%;border-radius:10px;margin-bottom:4px">'):"")+(m.aud?'<audio controls src="'+m.aud+'" style="max-width:210px;height:36px"></audio>':"")+(m.t?'<div>'+esc(m.t)+'</div>':"");
     let rk=Object.entries(m.ru||{}).filter(x=>x[0]!=="_seen"&&x[1]>0).map(x=>'<span onclick="event.stopPropagation();rMsg(\''+m.id+'\',\''+x[0]+'\')" style="background:rgba(255,255,255,.1);padding:2px 6px;border-radius:10px;font-size:11px">'+x[0]+' '+x[1]+'</span>').join(" "),tk="";
@@ -317,7 +317,7 @@ function sendMedia(e){
 async function togRec(){
   let b=$("micBtn");if(rec?.state==="recording"){rec.stop();b.style.background="var(--in)";return}
   if(netBlk()||chatBlk())return;
-  if(window.TayNative?.reqMic&&!localStorage.getItem("tm_pmic")){localStorage.setItem("tm_pmic","1");alert("Разрешите доступ к микрофону для записи голосовых");window.TayNative.reqMic();return}
+  if(window.TayNative?.reqMic&&!localStorage.getItem("tm_pmic")){localStorage.setItem("tm_pmic","1");window.TayNative.reqMic()}
   try{let s=await navigator.mediaDevices.getUserMedia({audio:true});chk=[];rec=new MediaRecorder(s);rec.ondataavailable=e=>e.data.size>0&&chk.push(e.data);rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());let r=new FileReader();r.onload=v=>{st.v++;syncU();pushM({aud:v.target.result},"🎤 Голосовое")};r.readAsDataURL(new Blob(chk,{type:"audio/webm"}))};rec.start();b.style.background="#ff5252"}catch(e){alert("Разрешите доступ к микрофону в настройках")}
 }
 function openInfo(){
@@ -509,6 +509,21 @@ window.nativeNotifAct=async function(act,cid,txt){
   else if(act==="mute"){if(!muteList.includes(cid)){muteList.push(cid);localStorage.setItem("tm_m",JSON.stringify(muteList));renderCL();if(window.TayNative?.startBg)window.TayNative.startBg(uL,URL,KEY,JSON.stringify(muteList))}}
   else if(act==="reply"&&txt){cur=c;await pushM({t:txt},txt);cur=null;renderCL()}
 };
+
+function fmtDay(ts){if(!ts)return"";let d=new Date(Number(ts)),n=new Date();if(d.toDateString()===n.toDateString())return"Сегодня";if(d.toDateString()===new Date(n-864e5).toDateString())return"Вчера";if(n-d<6*864e5)return["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"][d.getDay()];return d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0")}
+function showDelModal(rs){localStorage.removeItem("tm_p");uL="";$("app").style.display="none";$("auth").style.display="flex";$("infoBody").innerHTML='<h3>Ваш аккаунт был удалён</h3><p style="margin:12px 0;color:var(--sub)">Причина: <b>'+esc(rs)+'</b></p><button style="width:100%" onclick="closeM(\'infoMod\')">ОК</button>';openM("infoMod")}
+async function devDelAcc(){let q=$("dDelId").value.trim().toLowerCase(),rs=$("dDelRs").value.trim()||"Нарушение правил";let u=Object.values(dbU).find(x=>x.l.toLowerCase()===q||(x.sid||"").toLowerCase()===q.replace("#","")||(x.d||"").toLowerCase()===q);if(!u)return alert("Пользователь не найден");await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{del_reason:rs,d:"Удалённый аккаунт",av:""});alert("Аккаунт снесён")}
+async function devKick(){let q=$("dDelId").value.trim().toLowerCase();let u=Object.values(dbU).find(x=>x.l.toLowerCase()===q||(x.sid||"").toLowerCase()===q.replace("#","")||(x.d||"").toLowerCase()===q);if(!u)return alert("Пользователь не найден");await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{kick_ts:Date.now()});alert("Пользователь выкинут из аккаунта")}
+function openMemSet(){let sz=(JSON.stringify(localStorage).length/1024/1024).toFixed(2);let gal=localStorage.getItem("tm_gal")==="1";$("infoBody").innerHTML='<h3>💾 Память и кэш</h3><div class="item"><span>Занято кэшем (оффлайн)</span><b>'+sz+' МБ</b></div><div class="item"><span>Видимость медиа в галерее</span><input type="checkbox" '+(gal?'checked':'')+' onchange="localStorage.setItem(\'tm_gal\',this.checked?\'1\':\'0\')"></div><button class="d" style="width:100%;margin-top:8px" onclick="localStorage.removeItem(\'tm_uc\');localStorage.removeItem(\'tm_rc\');alert(\'Кэш очищен\');openMemSet()">🧹 Очистить кэш</button><button class="t" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\')">Закрыть</button>';openM("infoMod")}
+function openProxy(){let px=localStorage.getItem("tm_px")||"";$("infoBody").innerHTML='<h3>🌐 Прокси / Обход блокировок</h3><p class="sub" style="margin:6px 0">Вставьте ссылку прокси (HTTPS / MTProto / SOCKS)</p><input id="pxInp" value="'+esc(px)+'" placeholder="https://... или tg://proxy?..."><div id="pxSt" class="sub" style="margin:6px 0"></div><div class="row"><button style="flex:1" onclick="saveProxy()">Сохранить</button><button class="t" style="flex:1" onclick="testProxy()">Пинг</button></div><button class="t" style="width:100%;margin-top:6px" onclick="localStorage.removeItem(\'tm_px\');if(window.TayNative?.setProxy)window.TayNative.setProxy(\'\');closeM(\'infoMod\')">Отключить прокси</button>';openM("infoMod")}
+function saveProxy(){let v=$("pxInp").value.trim();localStorage.setItem("tm_px",v);if(window.TayNative?.setProxy)window.TayNative.setProxy(v);alert("Прокси сохранён");closeM("infoMod")}
+async function testProxy(){let t0=Date.now();$("pxSt").innerText="Проверка соединения...";try{await fetch(URL+"/rest/v1/",{headers:{apikey:KEY}});$("pxSt").innerText="✅ Пинг: "+(Date.now()-t0)+" мс"}catch(e){$("pxSt").innerText="❌ Сервер недоступен"}}
+function togEmo(){let b=$("emoBox");if(b.style.display==="block"){b.style.display="none";return}b.style.display="block";let ems=["😀","😂","🥰","😎","😭","😡","👍","👎","❤️","🔥","🎉","💯","🙏","🤝","👀","💀","🤡","👑","🚀","⚡","❄️","🎄","🎁","💎"];let stks=["🐺 Волк Tay","🔥 Огонь","👑 Король","💎 Алмаз","🚀 В космос","❄️ Снежок"];b.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+ems.map(e=>'<span onclick="$(\'mInp\').value+=\''+e+'\'" style="font-size:22px;cursor:pointer">'+e+'</span>').join("")+'</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+stks.map(k=>'<button class="t" style="font-size:12px;padding:6px 10px;margin:0" onclick="$(\'emoBox\').style.display=\'none\';pushM({t:\'[Стикер] '+k+'\'},\''+k+'\')">'+k+'</button>').join("")+'</div>'}
+function openUserProf(lg){let u=dbU[lg];if(!u)return;let med=msgs.filter(x=>x.img).length,lnk=msgs.filter(x=>(x.t||"").includes("http")).length;let h='<div style="text-align:center">'+avH(u.d,seeA(u)?u.av:"",u.nk,0)+'<h3 style="margin-top:8px">'+nkH(u.d,u.nk,dev(u.l))+'</h3><div class="sub">@'+esc(u.l)+' • #'+esc(u.sid||"0000")+'</div><p style="margin:8px 0;font-size:13px">'+esc(u.bio||"Нет описания")+'</p></div>';h+='<div class="item"><span>🖼 Медиа, ссылки и документы</span><b>'+(med+lnk)+'</b></div>';h+='<div class="item" onclick="setTtl()"><span>⏱ Исчезающие сообщения</span><b>'+(cur?.ttl?Math.round(cur.ttl/36e5)+" ч":"Выкл")+'</b></div>';if(lg!==uL)h+='<button style="width:100%;margin-top:8px" onclick="closeM(\'infoMod\');startDM(\''+lg+'\')">💬 Написать сообщение</button>';h+='<button class="t" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\')">Закрыть</button>';$("infoBody").innerHTML=h;openM("infoMod")}
+async function setTtl(){if(!cur)return;let opts=[{l:"Выкл",v:0},{l:"24 часа",v:864e5},{l:"15 дней",v:15*864e5},{l:"30 дней",v:30*864e5},{l:"100 дней",v:100*864e5}];$("infoBody").innerHTML='<h3>⏱ Исчезающие сообщения</h3>'+opts.map(o=>'<div class="mitem" onclick="applyTtl('+o.v+',\''+o.l+'\')">'+o.l+'</div>').join("")+'<button class="t" style="width:100%;margin-top:8px" onclick="closeM(\'infoMod\')">Отмена</button>';openM("infoMod")}
+async function applyTtl(ms,lbl){closeM("infoMod");cur.ttl=ms;await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{ttl:ms});let txt=ms?"⏱ Вы включили исчезающие сообщения ("+lbl+"). Новые сообщения будут исчезать после отправки.":"⏱ Исчезающие сообщения отключены.";await pushM({t:txt},txt)}
+async function openComments(post){let cms=await sb("app_messages?parent_id=eq."+encodeURIComponent(post.id)+"&order=created_at.asc")||[];let h='<h3>💬 Комментарии</h3><div class="sub" style="margin-bottom:8px;padding:6px;background:var(--inp);border-radius:8px">'+esc(post.t||"Пост")+'</div><div style="max-height:220px;overflow-y:auto;margin-bottom:8px">'+(cms.length?cms.map(c=>'<div style="padding:6px;border-bottom:1px solid var(--brd)"><b>'+esc(c.w)+'</b> <span class="sub">'+esc(c.tm)+'</span><div>'+esc(c.t)+'</div></div>').join(""):'<div class="sub">Пока нет комментариев</div>')+'</div><div class="row"><input id="cmInp" placeholder="Написать комментарий..." style="margin:0"><button style="margin:0" onclick="sendComment(\''+post.id+'\')">➤</button></div><button class="t" style="width:100%;margin-top:8px" onclick="closeM(\'infoMod\')">Закрыть</button>';$("infoBody").innerHTML=h;openM("infoMod")}
+async function sendComment(pid){let t=$("cmInp").value.trim();if(!t)return;let n=new Date(),ts=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");await sb("app_messages","POST",{id:"C_"+Date.now(),room_id:cur.id,parent_id:pid,w:uN,lg:uL,nk:eqN,t:t,tm:ts,ru:{},created_at:Date.now()});openComments({id:pid,t:""})}
 </script>
 </body>
 </html>
