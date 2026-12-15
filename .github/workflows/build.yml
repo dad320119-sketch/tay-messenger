@@ -108,6 +108,67 @@ jobs:
           with open("web/index.html", "w", encoding="utf-8") as f:
               f.write(s)
           PY
+                    npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Тау мессенджер" "com.tayteam.messenger" --web-dir web
+          npx cap add android
+          npx cap sync android
+          python3 -c '
+          from PIL import Image, ImageDraw
+          for d in ["mipmap-mdpi","mipmap-hdpi","mipmap-xhdpi","mipmap-xxhdpi","mipmap-xxxhdpi"]:
+              img = Image.new("RGBA", (192, 192), (0, 168, 132, 255))
+              draw = ImageDraw.Draw(img)
+              draw.rounded_rectangle([12,12,180,180], radius=40, fill=(0, 229, 255, 255))
+              draw.text((48, 72), "Tay", fill=(11, 20, 26, 255))
+              img.save(f"android/app/src/main/res/{d}/ic_launcher.png")
+              img.save(f"android/app/src/main/res/{d}/ic_launcher_round.png")
+          ' || true
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" \/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" \/>/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<\/application>/    <service android:name=".TayBgService" android:enabled="true" android:exported="false" android:foregroundServiceType="dataSync" \/>\n        <receiver android:name=".TayNotifReceiver" android:exported="false" \/>\n    <\/application>/' android/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/TayNotifReceiver.java
+          package com.tayteam.messenger;
+          import android.app.NotificationManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import androidx.core.app.RemoteInput;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          public class TayNotifReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context ctx, Intent intent) {
+                  String act = intent.getStringExtra("act"), cid = intent.getStringExtra("cid");
+                  int nid = intent.getIntExtra("nid", 0);
+                  if (nid != 0) ((NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(nid);
+                  SharedPreferences sp = ctx.getSharedPreferences("tay_bg", Context.MODE_PRIVATE);
+                  if ("mute".equals(act) && cid != null) {
+                      try { JSONArray arr = new JSONArray(sp.getString("mutes", "[]")); arr.put(cid); sp.edit().putString("mutes", arr.toString()).apply(); } catch (Exception ignored) {}
+                  } else if ("reply".equals(act) && cid != null) {
+                      Bundle ri = RemoteInput.getResultsFromIntent(intent);
+                      if (ri != null && ri.getCharSequence("key_reply") != null) {
+                          final String msg = ri.getCharSequence("key_reply").toString();
+                          new Thread(() -> {
+                              try {
+                                  String u = sp.getString("url", ""), k = sp.getString("key", ""), ul = sp.getString("ul", "");
+                                  if (u.isEmpty() || ul.isEmpty()) return;
+                                  long now = System.currentTimeMillis();
+                                  JSONObject j = new JSONObject(); j.put("id", "M_" + now + "_bg"); j.put("room_id", cid); j.put("w", ul); j.put("lg", ul); j.put("t", msg); j.put("tm", "Сейчас"); j.put("created_at", now);
+                                  HttpURLConnection c = (HttpURLConnection) new URL(u + "/rest/v1/app_messages").openConnection();
+                                  c.setRequestMethod("POST"); c.setRequestProperty("apikey", k); c.setRequestProperty("Content-Type", "application/json"); c.setDoOutput(true);
+                                  try (OutputStream os = c.getOutputStream()) { os.write(j.toString().getBytes("UTF-8")); }
+                                  c.getResponseCode();
+                              } catch (Exception ignored) {}
+                          }).start();
+                      }
+                  }
+              }
+          }
+          EOF
                     cat << 'EOF' > android/app/src/main/java/com/tayteam/messenger/TayBgService.java
           package com.tayteam.messenger;
           import android.app.Notification;
