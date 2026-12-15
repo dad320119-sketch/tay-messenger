@@ -179,3 +179,39 @@
     });
   }, 400);
 })();
+setInterval(function(){
+  if(typeof uL==="undefined"||!uL)return;
+  if(!window._stFixTp&&typeof sb==="function"){window._stFixTp=1;sb("app_rooms?id=eq.__STORIES__","PATCH",{tp:"sys",pub:0});}
+  document.querySelectorAll("#cList .chat, #cList .item").forEach(el=>{if((el.innerText||"").startsWith("Stories\n"))el.style.display="none";});
+  let oldBar=document.getElementById("stBar2");if(oldBar)oldBar.remove();
+
+  // Находим шапку где написано "Тау мессенджер"
+  let titleEl=Array.from(document.querySelectorAll("#app b, #app h1, #app h2, #app .title, #app div")).find(el=>el.children.length===0&&el.innerText.trim()==="Тау мессенджер");
+  if(!titleEl)return;
+  let hdr=titleEl.parentNode;
+
+  // 1. Компактные кружки прямо возле надписи "Тау мессенджер" (как в Telegram)
+  let mini=document.getElementById("stMiniHdr");
+  if(!mini){
+    mini=document.createElement("div");mini.id="stMiniHdr";
+    mini.style.cssText="display:inline-flex;align-items:center;margin-left:8px;cursor:pointer;vertical-align:middle";
+    mini.onclick=function(){
+      let exp=document.getElementById("stExpDrawer");
+      if(exp)exp.style.display=exp.style.display==="none"?"flex":"none";
+    };
+    titleEl.parentNode.insertBefore(mini,titleEl.nextSibling);
+  }
+  let me=(typeof dbU!=="undefined"&&dbU[uL])||{d:uL};
+  let mImg=me.av?'<img src="'+me.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<span style="font-size:11px;font-weight:700">'+(me.d||uL)[0].toUpperCase()+'</span>';
+  mini.innerHTML='<div style="width:26px;height:26px;border-radius:50%;border:2px solid #00e5ff;background:#1c2c38;display:flex;align-items:center;justify-content:center;position:relative;overflow:visible">'+mImg+'<span style="position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;background:#00e5ff;color:#000;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center">+</span></div>';
+
+  // 2. Выдвижная панель историй прямо под шапкой (раскрывается по нажатию на кружок возле названия или свайпом вниз)
+  let drawer=document.getElementById("stExpDrawer");
+  if(!drawer){
+    drawer=document.createElement("div");drawer.id="stExpDrawer";
+    drawer.style.cssText="display:none;gap:12px;overflow-x:auto;padding:10px 12px;background:var(--bar);border-bottom:1px solid var(--brd);align-items:center;transition:all .2s";
+    hdr.parentNode.insertBefore(drawer,hdr.nextSibling);
+  }
+  let myBig=me.av?'<img src="'+me.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">'+(me.d||uL)[0].toUpperCase()+'</div>';
+  drawer.innerHTML='<div onclick="openStoryCreator2()" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">'+myBig+'<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
+},500);
