@@ -181,3 +181,21 @@
     if (e.target.closest("[onclick*='togRec'], [onclick*='startRec']") && window.TayNative?.reqMic) window.TayNative.reqMic();
   }, true);
 })();
+setInterval(function(){
+  if(typeof uL==="undefined"||!uL)return;
+  if(!window._stRoomOk&&typeof sb==="function"){
+    window._stRoomOk=1;
+    sb("app_rooms","POST",{id:"__STORIES__",tp:"chn",pub:1,own:"sys",mem:[],n:"Stories",cnt:0,last:"",lw:"",typ:{}});
+  }
+  let srch=document.querySelector('input[placeholder*="Поиск"]')||document.getElementById("cList");
+  if(!srch)return;
+  let target=srch.id==="cList"?srch:srch.parentNode;
+  if(!document.getElementById("stBar2")){
+    let bar=document.createElement("div");bar.id="stBar2";
+    bar.style.cssText="display:flex;gap:12px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--brd);background:var(--bar);align-items:center";
+    target.parentNode.insertBefore(bar,target);
+    let me=(typeof dbU!=="undefined"&&dbU[uL])||{d:uL};
+    let myAv=me.av?'<img src="'+me.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">'+(me.d||uL)[0].toUpperCase()+'</div>';
+    bar.innerHTML='<div onclick="openStoryCreator2()" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">'+myAv+'<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
+  }
+},600);
