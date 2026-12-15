@@ -400,5 +400,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add index.html
+          echo "skip"
           git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update web index.html" && git push)
