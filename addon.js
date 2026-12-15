@@ -324,3 +324,121 @@ setInterval(function(){
     for(let k in STK_SVG){if(txt.startsWith("[Стикер] "+k)){b.dataset.stk="1";let tm=b.querySelector(".tm, span:last-child"),tmH=tm?tm.outerHTML:"";b.style.cssText="background:transparent!important;box-shadow:none!important;border:none!important;padding:2px!important";b.innerHTML='<div style="display:inline-flex;flex-direction:column;align-items:center">'+STK_SVG[k]+'<div style="background:rgba(0,0,0,.5);padding:2px 8px;border-radius:10px;margin-top:2px">'+tmH+'</div></div>';}}
   });
 },300);
+// === ИСТОРИИ + РЕДАКТОР КАК В WHATSAPP ===
+(function(){
+  let stories=[],stView={list:[],idx:0,timer:null},ed={img:null,tool:"pen",color:"#00e5ff",paths:[],curPath:null,texts:[],ttl:24};
+
+  async function loadStories(){
+    if(typeof sb!=="function"||typeof uL==="undefined"||!uL)return;
+    let res=await sb("app_messages?room_id=eq.__STORIES__&order=created_at.desc&limit=60");
+    if(!Array.isArray(res))return;
+    let now=Date.now();
+    stories=res.filter(x=>{let m=parseMeta(x.t);return m&&m.exp>now;});
+    renderStoriesBar();
+  }
+  function parseMeta(t){try{if(t&&t.startsWith("ST::"))return JSON.parse(t.slice(4));}catch(e){}return null;}
+  setInterval(loadStories,8000);setTimeout(loadStories,1500);
+
+  function renderStoriesBar(){
+    let cList=document.getElementById("cList");if(!cList)return;
+    let bar=document.getElementById("stBar");
+    if(!bar){
+      bar=document.createElement("div");bar.id="stBar";
+      bar.style.cssText="display:flex;gap:10px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid var(--brd);background:var(--bar);align-items:center";
+      cList.parentNode.insertBefore(bar,cList);
+    }
+    let byUser={};
+    stories.forEach(s=>{if(!byUser[s.lg])byUser[s.lg]=[];byUser[s.lg].push(s);});
+    let seenIds=JSON.parse(localStorage.getItem("tm_st_seen")||"[]");
+    let myList=byUser[uL]||[];
+    let h='<div onclick="openStoryCreator()" style="display:flex;flex-direction:column;align-items:center;min-width:60px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;border:2px dashed #00e5ff;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--inp);position:relative">'+(myList.length?'📸':'➕')+'</div><span style="font-size:11px;margin-top:4px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Моя</span></div>';
+    Object.keys(byUser).forEach(lg=>{
+      let list=byUser[lg],u=dbU[lg]||{d:lg},allSeen=list.every(x=>seenIds.includes(x.id));
+      let brd=allSeen?"2px solid #555":"2.5px solid #00e5ff";
+      h+='<div onclick="openStoryViewer(\''+lg+'\')" style="display:flex;flex-direction:column;align-items:center;min-width:60px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;padding:2px;border:'+brd+'"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1c2c38;font-weight:700">'+(u.av&&seeA(u)?'<img src="'+u.av+'" style="width:100%;height:100%;object-fit:cover">':(u.d||lg)[0].toUpperCase())+'</div></div><span style="font-size:11px;margin-top:4px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(lg===uL?"Вы":u.d)+'</span></div>';
+    });
+    bar.innerHTML=h;
+  }
+
+  window.openStoryCreator=function(){
+    ed={img:null,tool:"pen",color:"#00e5ff",paths:[],curPath:null,texts:[],ttl:24};
+    let m=document.getElementById("stEdMod");
+    if(!m){m=document.createElement("div");m.id="stEdMod";m.style.cssText="position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column";document.body.appendChild(m);}
+    m.style.display="flex";
+    m.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:rgba(0,0,0,.7)"><button class="t" style="margin:0;padding:6px 12px" onclick="document.getElementById(\'stEdMod\').style.display=\'none\'">✕</button><div style="display:flex;gap:8px;align-items:center"><input type="color" value="#00e5ff" onchange="stSetCol(this.value)" style="width:32px;height:32px;border:none;background:none;padding:0"><button class="t" style="margin:0;padding:6px 10px" onclick="stAddText()">Aa Текст</button><button class="t" style="margin:0;padding:6px 10px" onclick="stUndo()">↩️</button><label class="t" style="margin:0;padding:6px 10px;cursor:pointer">🖼 Фото<input type="file" accept="image/*" style="display:none" onchange="stPickImg(this)"></label></div></div><div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative"><canvas id="stCvs" width="360" height="540" style="max-width:100%;max-height:100%;border-radius:12px;touch-action:none"></canvas></div><div style="padding:10px;background:#111b21"><div style="display:flex;gap:6px;margin-bottom:8px;justify-content:center">'+[5,12,24,48].map(h=>'<button class="t stTtlBtn" data-h="'+h+'" onclick="stSetTtl('+h+')" style="margin:0;padding:4px 10px;font-size:12px;'+(h===24?'border:1px solid #00e5ff;color:#00e5ff':'')+'">⏱ '+h+' ч</button>').join("")+'</div><div class="row"><input id="stCap" placeholder="Добавить подпись..." style="margin:0"><button style="margin:0;background:#00a884;color:#fff" onclick="publishStory()">➤</button></div></div>';
+    initCanvas();redrawCanvas();
+  };
+  window.stSetCol=c=>{ed.color=c;};
+  window.stSetTtl=h=>{ed.ttl=h;document.querySelectorAll(".stTtlBtn").forEach(b=>{let act=Number(b.dataset.h)===h;b.style.border=act?"1px solid #00e5ff":"";b.style.color=act?"#00e5ff":"";});};
+  window.stUndo=()=>{if(ed.texts.length)ed.texts.pop();else ed.paths.pop();redrawCanvas();};
+  window.stAddText=()=>{let t=prompt("Введите текст на фото:");if(t){ed.texts.push({t:t,x:180,y:270,c:ed.color});redrawCanvas();}};
+  window.stPickImg=inp=>{let f=inp.files&&inp.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{let im=new Image();im.onload=()=>{ed.img=im;redrawCanvas();};im.src=e.target.result;};r.readAsDataURL(f);};
+
+  function initCanvas(){
+    let c=document.getElementById("stCvs");if(!c)return;
+    const pos=e=>{let rc=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return{x:(t.clientX-rc.left)*(c.width/rc.width),y:(t.clientY-rc.top)*(c.height/rc.height)};};
+    const start=e=>{e.preventDefault();let p=pos(e);ed.curPath={c:ed.color,pts:[p]};ed.paths.push(ed.curPath);};
+    const move=e=>{if(!ed.curPath)return;e.preventDefault();ed.curPath.pts.push(pos(e));redrawCanvas();};
+    const end=()=>{ed.curPath=null;};
+    c.onmousedown=start;c.onmousemove=move;window.onmouseup=end;
+    c.ontouchstart=start;c.ontouchmove=move;c.ontouchend=end;
+  }
+
+  function redrawCanvas(){
+    let c=document.getElementById("stCvs");if(!c)return;
+    let ctx=c.getContext("2d");
+    let g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,"#0f2027");g.addColorStop(0.5,"#203a43");g.addColorStop(1,"#2c5364");
+    ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
+    if(ed.img){
+      let r=Math.min(c.width/ed.img.width,c.height/ed.img.height),nw=ed.img.width*r,nh=ed.img.height*r;
+      ctx.drawImage(ed.img,(c.width-nw)/2,(c.height-nh)/2,nw,nh);
+    }
+    ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";
+    ed.paths.forEach(p=>{if(p.pts.length<2)return;ctx.strokeStyle=p.c;ctx.beginPath();ctx.moveTo(p.pts[0].x,p.pts[0].y);p.pts.forEach(pt=>ctx.lineTo(pt.x,pt.y));ctx.stroke();});
+    ctx.font="bold 24px sans-serif";ctx.textAlign="center";
+    ed.texts.forEach(tx=>{ctx.fillStyle="rgba(0,0,0,0.55)";ctx.fillRect(20,tx.y-24,c.width-40,34);ctx.fillStyle=tx.c;ctx.fillText(tx.t,tx.x,tx.y);});
+  }
+
+  window.publishStory=async function(){
+    let c=document.getElementById("stCvs"),cap=document.getElementById("stCap").value.trim();
+    let dataUrl=c.toDataURL("image/jpeg",0.72);
+    let now=Date.now(),meta={exp:now+ed.ttl*3600000,ttl:ed.ttl,cap:cap,views:[]};
+    document.getElementById("stEdMod").style.display="none";
+    await sb("app_messages","POST",{id:"ST_"+now,room_id:"__STORIES__",w:uN,lg:uL,nk:eqN,t:"ST::"+JSON.stringify(meta),img:dataUrl,tm:ed.ttl+"ч",ru:{},created_at:now});
+    loadStories();
+  };
+
+  window.openStoryViewer=function(lg){
+    let list=stories.filter(x=>x.lg===lg);if(!list.length)return;
+    stView={list:list,idx:0,timer:null};showOneStory();
+  };
+
+  function showOneStory(){
+    clearTimeout(stView.timer);
+    let s=stView.list[stView.idx];if(!s){closeStoryViewer();return;}
+    let meta=parseMeta(s.t)||{cap:"",views:[]};
+    let seenIds=JSON.parse(localStorage.getItem("tm_st_seen")||"[]");
+    if(!seenIds.includes(s.id)){seenIds.push(s.id);localStorage.setItem("tm_st_seen",JSON.stringify(seenIds));renderStoriesBar();}
+    if(s.lg!==uL&&!(meta.views||[]).includes(uL)){meta.views=(meta.views||[]).concat([uL]);sb("app_messages?id=eq."+encodeURIComponent(s.id),"PATCH",{t:"ST::"+JSON.stringify(meta)});}
+    let v=document.getElementById("stViewMod");
+    if(!v){v=document.createElement("div");v.id="stViewMod";v.style.cssText="position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column";document.body.appendChild(v);}
+    v.style.display="flex";
+    let bars=stView.list.map((_,i)=>'<div style="flex:1;height:3px;border-radius:2px;background:'+(i<=stView.idx?'#00e5ff':'rgba(255,255,255,.3)')+'"></div>').join("");
+    let u=dbU[s.lg]||{d:s.w};
+    v.innerHTML='<div style="display:flex;gap:4px;padding:10px 10px 4px">'+bars+'</div><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px"><div style="display:flex;align-items:center;gap:8px"><b>'+(u.d||s.w)+'</b><span class="sub">⏱ '+s.tm+'</span></div><div style="display:flex;gap:8px">'+(s.lg===uL?'<span class="sub" style="align-self:center">👁 '+(meta.views||[]).length+'</span><button class="d" style="margin:0;padding:4px 8px" onclick="delStory(\''+s.id+'\')">🗑</button>':'')+'<button class="t" style="margin:0;padding:4px 10px" onclick="closeStoryViewer()">✕</button></div></div><div onclick="nextStory()" style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden"><img src="'+s.img+'" style="max-width:100%;max-height:100%;object-fit:contain">'+(meta.cap?'<div style="position:absolute;bottom:16px;left:12px;right:12px;background:rgba(0,0,0,.65);padding:10px;border-radius:12px;text-align:center">'+meta.cap+'</div>':'')+'</div>'+(s.lg!==uL?'<div class="row" style="padding:10px;background:#111b21"><input id="stRep" placeholder="Ответить на историю..." style="margin:0"><button style="margin:0" onclick="replyStory(\''+s.lg+'\')">➤</button></div>':'');
+    stView.timer=setTimeout(nextStory,5000);
+  }
+  window.nextStory=()=>{stView.idx++;if(stView.idx>=stView.list.length)closeStoryViewer();else showOneStory();};
+  window.closeStoryViewer=()=>{clearTimeout(stView.timer);let v=document.getElementById("stViewMod");if(v)v.style.display="none";};
+  window.delStory=async id=>{await sb("app_messages?id=eq."+encodeURIComponent(id),"DELETE");closeStoryViewer();loadStories();};
+  window.replyStory=async lg=>{let t=document.getElementById("stRep").value.trim();if(!t)return;closeStoryViewer();await startDM(lg);setTimeout(()=>pushM({t:"📖 Ответ на историю: "+t},"📖 Ответ на историю: "+t),400);};
+})();
+setInterval(function(){
+  let bar=document.getElementById("stBar"),srch=document.querySelector('input[placeholder*="Поиск"]');
+  if(bar&&srch&&srch.parentNode&&bar.nextSibling!==srch.parentNode)srch.parentNode.parentNode.insertBefore(bar,srch.parentNode);
+  let myAv=bar&&bar.firstElementChild&&bar.firstElementChild.firstElementChild;
+  if(myAv&&!myAv.dataset.tg&&typeof dbU!=="undefined"&&typeof uL!=="undefined"&&dbU[uL]){
+    myAv.dataset.tg="1";let u=dbU[uL];myAv.style.border="none";
+    myAv.innerHTML=(u.av?'<img src="'+u.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">'+(u.d||uL)[0].toUpperCase()+'</div>')+'<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div>';
+  }
+},400);
