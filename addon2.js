@@ -215,3 +215,45 @@ setInterval(function(){
   let myBig=me.av?'<img src="'+me.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">'+(me.d||uL)[0].toUpperCase()+'</div>';
   drawer.innerHTML='<div onclick="openStoryCreator2()" style="display:flex;flex-direction:column;align-items:center;min-width:62px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">'+myBig+'<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
 },500);
+window.openUserProf=function(lg){
+  let u=dbU[lg];if(!u)return;
+  let isDel=!!u.del_reason,isFrz=!isDel&&u.ban&&(u.ban_until===0||u.ban_until>Date.now());
+  let med=msgs.filter(x=>x.img).length,lnk=msgs.filter(x=>(x.t||"").includes("http")).length;
+  let avHtml=isDel?'<div style="width:100%;height:100%;background:#263238;display:flex;align-items:center;justify-content:center;font-size:28px">👻</div>':isFrz?'<div style="width:100%;height:100%;background:#0d47a1;display:flex;align-items:center;justify-content:center;font-size:28px">❄️</div>':avH(u.d,seeA(u)?u.av:"",u.nk,0);
+  let nameHtml=isDel?"👻 Удалённый аккаунт":isFrz?"❄️ Аккаунт заморожен":nkH(u.d,u.nk,dev(u.l));
+  let h='<div style="text-align:center"><div style="width:68px;height:68px;margin:0 auto;border-radius:50%;overflow:hidden">'+avHtml+'</div><h3 style="margin-top:8px">'+nameHtml+'</h3><div class="sub">@'+String(u.l)+' • #'+(u.sid||"0000")+'</div><p style="margin:8px 0;font-size:13px">'+(u.bio||"Нет описания")+'</p></div>';
+  h+='<div class="item"><span>🖼 Медиа, ссылки и документы</span><b>'+(med+lnk)+'</b></div>';
+  h+='<div class="item" onclick="setTtl()"><span>⏱ Исчезающие сообщения</span><b>'+(cur?.ttl?Math.round(cur.ttl/36e5)+" ч":"Выкл")+'</b></div>';
+  if(lg!==uL){
+    let isF=(typeof frList!=="undefined"?frList:[]).includes(lg),isB=(typeof blList!=="undefined"?blList:[]).includes(lg);
+    if(!isDel)h+='<button style="width:100%;margin-top:8px;background:#00a884;color:#fff" onclick="closeM(\'infoMod\');startDM(\''+lg+'\')">💬 Написать сообщение</button>';
+    h+='<div class="row" style="margin-top:6px"><button class="t" style="flex:1;margin:0" onclick="togFr(\''+lg+'\');setTimeout(()=>openUserProf(\''+lg+'\'),250)">'+(isF?'➖ Из контактов':'➕ В контакты')+'</button><button class="d" style="flex:1;margin:0" onclick="togBl(\''+lg+'\');setTimeout(()=>openUserProf(\''+lg+'\'),250)">'+(isB?'✅ Разблокировать':'🚫 Заблокировать')+'</button></div>';
+    if(isDel)h+='<button class="d" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\');askDelChat()">🗑 Удалить чат</button>';
+  }
+  h+='<button class="t" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\')">Закрыть</button>';
+  $("infoBody").innerHTML=h;openM("infoMod");
+};
+
+const STK_FINAL={
+  "🐺 Волк Tay":'<div style="width:112px;height:112px;border-radius:24px;background:linear-gradient(135deg,#00e5ff,#0066ff);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,229,255,.35)"><span style="font-size:56px">🐺</span><span style="font-size:11px;font-weight:900;color:#0b141a;background:#fff;padding:1px 8px;border-radius:8px;margin-top:2px">TAY TEAM</span></div>',
+  "🔥 Огонь":'<div style="width:112px;height:112px;border-radius:24px;background:linear-gradient(135deg,#ff6d00,#d50000);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(255,109,0,.35)"><span style="font-size:56px">🔥</span><span style="font-size:11px;font-weight:900;color:#fff;background:rgba(0,0,0,.4);padding:1px 8px;border-radius:8px;margin-top:2px">ОГОНЬ!</span></div>',
+  "👑 Король":'<div style="width:112px;height:112px;border-radius:24px;background:linear-gradient(135deg,#ffd700,#ff8f00);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(255,215,0,.35)"><span style="font-size:56px">👑</span><span style="font-size:11px;font-weight:900;color:#111;background:#fff;padding:1px 8px;border-radius:8px;margin-top:2px">КОРОЛЬ</span></div>',
+  "💎 Алмаз":'<div style="width:112px;height:112px;border-radius:24px;background:linear-gradient(135deg,#00e5ff,#2979ff);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,229,255,.35)"><span style="font-size:56px">💎</span><span style="font-size:11px;font-weight:900;color:#fff;background:rgba(0,0,0,.4);padding:1px 8px;border-radius:8px;margin-top:2px">ТОПЧИК</span></div>',
+  "🚀 В космос":'<div style="width:112px;height:112px;border-radius:24px;background:linear-gradient(135deg,#7c4dff,#304ffe);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(124,77,255,.35)"><span style="font-size:56px">🚀</span><span style="font-size:11px;font-weight:900;color:#fff;background:rgba(0,0,0,.4);padding:1px 8px;border-radius:8px;margin-top:2px">В КОСМОС</span></div>',
+  "❄️ Снежок":'<div style="width:112px;height:112px;border-radius:24px;background:linear-gradient(135deg,#81d4fa,#0288d1);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(129,212,250,.35)"><span style="font-size:56px">❄️</span><span style="font-size:11px;font-weight:900;color:#081b29;background:#fff;padding:1px 8px;border-radius:8px;margin-top:2px">ЗИМА 2026</span></div>'
+};
+
+setInterval(function(){
+  document.querySelectorAll("#mList .bub, #mList > div > div").forEach(function(b){
+    if(b.dataset.stkf||b.children.length>3)return;
+    let txt=(b.innerText||"").trim();
+    for(let k in STK_FINAL){
+      if(txt.startsWith("[Стикер] "+k)){
+        b.dataset.stkf="1";
+        let tm=b.querySelector(".tm, span:last-child"),tmH=tm?tm.outerHTML:"";
+        b.style.cssText="background:transparent!important;box-shadow:none!important;border:none!important;padding:2px!important";
+        b.innerHTML='<div style="display:inline-flex;flex-direction:column;align-items:center">'+STK_FINAL[k]+'<div style="background:rgba(0,0,0,.55);padding:2px 8px;border-radius:10px;margin-top:4px">'+tmH+'</div></div>';
+      }
+    }
+  });
+},350);
