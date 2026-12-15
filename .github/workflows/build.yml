@@ -18,7 +18,6 @@ jobs:
         run: |
           mkdir web
           python3 - << 'PY'
-          python3 - << 'PY'
           import re
           with open("index.html", "r", encoding="utf-8") as f:
               s = f.read()
