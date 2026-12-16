@@ -361,3 +361,111 @@ async function devSnos(hard){
   else{await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{bio:"KICK_"+Date.now()});toast("🚪 Пользователь выкинут");}
   await syncAll();openDevPanel();
 }
+// === ДОПОЛНЕНИЕ: МИРОВОЕ ВРЕМЯ, ПРОКСИ, ДАТЫ, БАН, ТЕХРАБОТЫ И ПЕРЕЗАГРУЗКА ===
+let _srvOff=0,srvNow=()=>Date.now()+_srvOff;
+
+const _origSb=window.sb;
+window.sb=async function(path,method="GET",body=null){
+  let pxOn=localStorage.getItem("tm_px_on")==="1",pxUrl=(localStorage.getItem("tm_px_url")||"").trim().replace(/\/+$/,"");
+  let base=(pxOn&&pxUrl)?pxUrl:SB_URL;
+  if(!navigator.onLine){setNet("off");return null;}
+  if(method!=="GET")setNet("upd");
+  try{
+    let opt={method,headers:{"apikey":SB_KEY,"Content-Type":"application/json","Prefer":"return=representation"}};
+    if(body)opt.body=JSON.stringify(body);
+    let r=await fetch(base+"/rest/v1/"+path,opt);
+    let sd=r.headers.get("date");if(sd){let st=Date.parse(sd);if(!isNaN(st))_srvOff=st-Date.now();}
+    if(netState!=="ok"&&!window._reloadingAll)setNet("ok");
+    if(!r.ok){window._lastSbErr=r.status+" "+r.statusText;return null;}
+    let txt=await r.text();return txt?JSON.parse(txt):[];
+  }catch(e){window._lastSbErr=e.message;setNet(navigator.onLine?"conn":"off");return null;}
+};
+
+setInterval(()=>{
+  let m=$("proxyMod");if(!m||m.style.display!=="flex"||$("pxUrlIn"))return;
+  let b=m.querySelector(".mbox"),pr=$("pingRes");if(!b||!pr)return;
+  let d=document.createElement("div");
+  d.innerHTML='<input id="pxUrlIn" placeholder="Адрес прокси / зеркала (https://...)" value="'+esc(localStorage.getItem("tm_px_url")||"")+'"><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:9px"><input id="pxOnIn" type="checkbox" style="width:auto;margin:0"'+(localStorage.getItem("tm_px_on")==="1"?" checked":"")+'> Включить прокси</label>';
+  b.insertBefore(d,pr);
+  let btn=b.querySelector(".btn");if(btn)btn.onclick=()=>{localStorage.setItem("tm_px_url",$("pxUrlIn").value.trim());localStorage.setItem("tm_px_on",$("pxOnIn").checked?"1":"0");checkPing();};
+},300);
+
+function fmtLastSeen(u){
+  if(!u)return "был(а) недавно";
+  if(u.del_reason)return "аккаунт удалён";
+  if(u.ban&&(u.ban_until===0||u.ban_until>srvNow()))return "❄️ аккаунт заморожен";
+  let p=(u.priv&&u.priv.ls)||"all";
+  let can=u.l===uL||p==="all"||(p==="con"&&Array.isArray(u.fr)&&u.fr.includes(uL));
+  if(!can)return "был(а) недавно";
+  let ts=Number(u.on||0);if(!ts)return "был(а) недавно";
+  if(srvNow()-ts<45000)return "в сети";
+  let d=new Date(ts),n=new Date(srvNow()),hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  if(d.toDateString()===n.toDateString())return "был(а) сегодня в "+hm;
+  let y=new Date(srvNow()-86400000);if(d.toDateString()===y.toDateString())return "был(а) вчера в "+hm;
+  return "был(а) "+d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"})+" в "+hm;
+}
+
+const _origOpenChat=window.openChat;
+window.openChat=async function(r){
+  await _origOpenChat(r);
+  if(r.tp==="dm"){let lg=(r.mem||[]).find(x=>x!==uL);$("cSub").textContent=fmtLastSeen(dbU[lg]);}
+};
+const _origLoadMsgs=window.loadMsgs;
+window.loadMsgs=async function(sc=0){
+  await _origLoadMsgs(sc);
+  let box=$("chatMsgs");if(!box||!msgs.length)return;
+  let lastD="",nStr=new Date(srvNow()).toDateString(),yStr=new Date(srvNow()-86400000).toDateString();
+  msgs.forEach(m=>{
+    let el=$("msg_"+m.id),ts=Number(m.created_at||0);if(!el||!ts)return;
+    let d=new Date(ts),ds=d.toDateString();
+    if(ds!==lastD){
+      lastD=ds;
+      let lbl=ds===nStr?"Сегодня":ds===yStr?"Вчера":d.toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
+      let sep=document.createElement("div");
+      sep.style.cssText="align-self:center;background:var(--bar);color:var(--sub);font-size:11px;font-weight:700;padding:3px 11px;border-radius:12px;margin:8px 0;border:1px solid var(--brd)";
+      sep.textContent=lbl;box.insertBefore(sep,el);
+    }
+  });
+};
+
+window.openDevPanel=function(){
+  let users=Object.values(dbU).filter(u=>u&&!u.del_reason),maint=dbU.developer&&dbU.developer.th==="MAINT";
+  let h='<h3>👑 Панель разработчика</h3>';
+  h+='<div class="box"><div class="lbl" style="margin-top:0">Система и управление</div><div class="r" style="margin:0"><button class="t" style="'+(maint?'border-color:#ff5252;color:#ff8a80':'')+'" onclick="devMaint()">'+(maint?'✅ Включить сеть':'🔧 Техработы')+'</button><button class="t" onclick="devReloadAll()">🔄 Перезагрузить у всех</button></div></div>';
+  h+='<div class="box"><div class="lbl" style="margin-top:0">Выдать валюту Tay</div><div class="r" style="margin:0"><input id="dvTayU" placeholder="@логин или #ID" style="margin:0"><input id="dvTayA" type="number" value="5000" style="margin:0"><button class="btn" style="width:auto" onclick="devGiveTay()">+</button></div></div>';
+  h+='<div class="box"><div class="lbl" style="margin-top:0">Бан / Заморозка / Снос</div><input id="dvTarget" placeholder="ID / Ник / @логин"><input id="dvReason" placeholder="Причина бана или сноса"><select id="dvBanDur"><option value="3600000">Бан: 1 час</option><option value="86400000">Бан: 24 часа</option><option value="604800000">Бан: 7 дней</option><option value="0">Бан: Навсегда</option></select><div class="r"><button class="t" style="color:#81d4fa;border-color:#81d4fa" onclick="devBan(1)">❄️ Забанить</button><button class="t" style="color:#00e676;border-color:#00e676" onclick="devBan(0)">✅ Разбанить</button></div><div class="r" style="margin:0"><button class="t" style="color:#ff5252;border-color:#ff5252" onclick="devSnos(1)">💀 Снести акк</button><button class="t" onclick="devSnos(0)">🚪 Выкинуть</button></div></div>';
+  h+='<div class="lbl">База всех аккаунтов ('+users.length+')</div><div style="max-height:200px;overflow-y:auto">';
+  users.forEach(u=>{h+='<div class="box" style="padding:9px;margin-bottom:6px;font-size:12px"><b>'+esc(u.d)+'</b> (@'+esc(u.l)+' • #'+(u.sid||"0000")+')<br>Пароль: <b>'+esc(u.p)+'</b> • Баланс: <b>'+Number(u.tay||0)+' Tay</b><br>Статус: '+(u.ban?'❄️ Заморожен':'✅ Активен')+' • '+fmtLastSeen(u)+'</div>';});
+  h+='</div><button class="t" style="width:100%;margin-top:8px" onclick="closeModal(\'mainMod\')">Закрыть</button>';
+  $("modBody").innerHTML=h;openModal("mainMod");
+};
+
+async function devBan(on){
+  let u=findDevU($("dvTarget").value);if(!u)return toast("Введите логин или ID");
+  if(isDev(u.l)||u.l===uL)return toast("❌ Нельзя забанить разработчика");
+  let dur=Number($("dvBanDur").value),until=on?(dur===0?0:srvNow()+dur):0;
+  await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{ban:!!on,ban_until:until});
+  toast(on?"❄️ Аккаунт заморожен":"✅ Аккаунт разбанен");await syncAll();openDevPanel();
+}
+async function devMaint(){
+  let curM=dbU.developer&&dbU.developer.th==="MAINT";
+  await sb("app_users?l=eq.developer","PATCH",{th:curM?"":"MAINT"});
+  toast(curM?"✅ Мессенджер снова включён":"🔧 Включён режим техработ");await syncAll();openDevPanel();
+}
+async function devReloadAll(){
+  await sb("app_users?l=eq.developer","PATCH",{bio:"RELOAD_"+srvNow()});
+  closeModal("mainMod");triggerSmoothReload();
+}
+function triggerSmoothReload(){
+  if(window._reloadingAll)return;window._reloadingAll=1;setNet("conn");
+  setTimeout(()=>{setNet("upd");syncAll();setTimeout(()=>{window._reloadingAll=0;setNet("ok");},5000);},2000);
+}
+
+const _origSyncAll=window.syncAll;
+window.syncAll=async function(){
+  await _origSyncAll();
+  let dev=dbU.developer;if(!dev)return;
+  if(dev.th==="MAINT"&&!isDev(uL)){$("appScr").innerHTML='<div class="auth"><div class="logo">🔧</div><h2>Технические работы</h2><p class="isub" style="margin-top:8px">Разработчик временно отключил мессенджер для обновления</p></div>';return;}
+  let rb=String(dev.bio||"");
+  if(rb.startsWith("RELOAD_")&&rb!==localStorage.getItem("tm_last_rl")){localStorage.setItem("tm_last_rl",rb);triggerSmoothReload();}
+};
