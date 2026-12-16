@@ -386,3 +386,61 @@ setInterval(function(){
   ib.querySelectorAll("button[onclick*='togFr(']").forEach(b=>b.setAttribute("onclick",b.getAttribute("onclick").replace("togFr(","myTogFr(")));
   ib.querySelectorAll("button[onclick*='togBl(']").forEach(b=>b.setAttribute("onclick",b.getAttribute("onclick").replace("togBl(","myTogBl(")));
 },250);
+window.myTogFr=async function(lg){
+  if(typeof frList==="undefined")window.frList=new Array();
+  let i=frList.indexOf(lg);
+  if(i>=0)frList.splice(i,1);else frList.push(lg);
+  localStorage.setItem("tm_fr",JSON.stringify(frList));
+  if(typeof sb==="function"&&typeof uL!=="undefined"&&uL)await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{fr:frList});
+  let old=document.getElementById("profActionBox");if(old)old.remove();
+  let ib=document.getElementById("infoBody");if(ib)ib.dataset.btnsOk="";
+};
+
+window.myTogBl=async function(lg){
+  if(typeof blList==="undefined")window.blList=new Array();
+  let i=blList.indexOf(lg);
+  if(i>=0)blList.splice(i,1);else blList.push(lg);
+  localStorage.setItem("tm_bl",JSON.stringify(blList));
+  if(typeof sb==="function"&&typeof uL!=="undefined"&&uL)await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{bl:blList});
+  let old=document.getElementById("profActionBox");if(old)old.remove();
+  let ib=document.getElementById("infoBody");if(ib)ib.dataset.btnsOk="";
+};
+
+setInterval(function(){
+  if(typeof cur!=="undefined"&&cur&&cur.tp==="dm"&&typeof dbU!=="undefined"){
+    let otherLg=(cur.mem||new Array()).find(x=>x!==uL);
+    let iBlocked=otherLg&&(typeof blList!=="undefined"?blList:new Array()).includes(otherLg);
+    let meBlocked=otherLg&&dbU[otherLg]&&Array.isArray(dbU[otherLg].bl)&&dbU[otherLg].bl.includes(uL);
+    let inBar=document.getElementById("inBar"),blBar=document.getElementById("cBlkBar");
+    if(iBlocked||meBlocked){
+      if(inBar)inBar.style.display="none";
+      if(!blBar&&inBar){blBar=document.createElement("div");blBar.id="cBlkBar";blBar.style.cssText="padding:12px;text-align:center;color:#ff8a80;font-size:13px;background:var(--bar);border-top:1px solid var(--brd)";inBar.parentNode.insertBefore(blBar,inBar);}
+      if(blBar){blBar.style.display="block";blBar.innerText=iBlocked?"🚫 Вы заблокировали этого пользователя":"🚫 Вы заблокированы этим пользователем";}
+    }else if(blBar){blBar.style.display="none";}
+  }
+  let ib=document.getElementById("infoBody");
+  if(!ib||ib.offsetParent===null){if(ib)ib.dataset.btnsOk="";return;}
+  ib.querySelectorAll("button").forEach(b=>{
+    let tx=b.textContent.trim();
+    if((tx==="💬 Написать сообщение"||tx==="➕ В контакты"||tx==="➖ Из контактов"||tx==="🚫 Заблокировать"||tx==="✅ Разблокировать")&&!b.closest("#profActionBox")){
+      let p=b.parentElement;if(p&&p.classList.contains("row"))p.remove();else b.remove();
+    }
+  });
+  if(!ib.dataset.btnsOk){
+    let sub=ib.querySelector(".sub"),m=sub&&(sub.textContent||"").match(/@([^\s•]+)/),lg=m&&m[1];
+    if(lg&&typeof uL!=="undefined"&&lg!==uL&&typeof dbU!=="undefined"&&dbU[lg]){
+      ib.dataset.btnsOk="1";
+      let u=dbU[lg],isDel=!!u.del_reason;
+      let isF=(typeof frList!=="undefined"?frList:new Array()).includes(lg);
+      let isB=(typeof blList!=="undefined"?blList:new Array()).includes(lg);
+      let clsBtn=Array.from(ib.querySelectorAll("button")).find(b=>b.textContent.trim()==="Закрыть");
+      let box=document.createElement("div");box.id="profActionBox";
+      box.innerHTML=(!isDel?'<button class="t" style="width:100%;margin-top:8px;border:1px solid var(--acc);color:var(--acc)" onclick="closeM(\'infoMod\');startDM(\''+lg+'\')">💬 Написать сообщение</button>':'')
+        +'<div class="row" style="margin-top:6px">'
+        +'<button class="t" style="flex:1;margin:0" onclick="myTogFr(\''+lg+'\')">'+(isF?'➖ Из контактов':'➕ В контакты')+'</button>'
+        +'<button class="t" style="flex:1;margin:0;border:1px solid #ff5252;color:#ff8a80" onclick="myTogBl(\''+lg+'\')">'+(isB?'✅ Разблокировать':'🚫 Заблокировать')+'</button>'
+        +'</div>';
+      if(clsBtn)ib.insertBefore(box,clsBtn);else ib.appendChild(box);
+    }
+  }
+},250);
