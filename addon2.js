@@ -116,3 +116,106 @@ setInterval(function(){
   dr.innerHTML='<div onclick="openStoryEd()" style="display:flex;flex-direction:column;align-items:center;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;border:2px dashed #00e5ff;display:flex;align-items:center;justify-content:center;font-size:22px;color:#00e5ff">+</div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
   hdr.parentNode.insertBefore(dr,hdr.nextSibling);
 },300);
+(function(){
+  let stList=[],stView={list:[],idx:0,t:null},ed={type:"img",img:null,vidUrl:null,col:"#00e5ff",paths:[],cur:null,texts:[],ttl:24};
+  function pMeta(t){try{if(t&&t.startsWith("ST::"))return JSON.parse(t.slice(4));}catch(e){}return null;}
+
+  async function syncStories(){
+    if(typeof sb!=="function"||typeof uL==="undefined"||!uL)return;
+    let res=await sb("app_messages?room_id=eq.__STORIES__&order=created_at.desc&limit=60");
+    if(Array.isArray(res)){let now=Date.now();stList=res.filter(x=>{let m=pMeta(x.t);return m&&m.exp>now;});}
+    drawDrawer();
+  }
+  setInterval(syncStories,8000);setTimeout(syncStories,1000);
+
+  function drawDrawer(){
+    let dr=document.getElementById("stDrawerNew");if(!dr||typeof uL==="undefined"||!uL)return;
+    let byU={};stList.forEach(s=>{if(!byU[s.lg])byU[s.lg]=[];byU[s.lg].push(s);});
+    let seen=JSON.parse(localStorage.getItem("tm_st_seen")||"[]");
+    let me=(typeof dbU!=="undefined"&&dbU[uL])||{d:uL};
+    let myAv=me.av?'<img src="'+me.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">'+(me.d||uL)[0].toUpperCase()+'</div>';
+    let h='<div onclick="openStoryEd()" style="display:flex;flex-direction:column;align-items:center;min-width:60px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">'+myAv+'<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя</span></div>';
+    Object.keys(byU).forEach(lg=>{
+      let list=byU[lg],u=(typeof dbU!=="undefined"&&dbU[lg])||{d:lg},allS=list.every(x=>seen.includes(x.id));
+      let brd=allS?"2px solid #555":"2.5px solid #00e5ff";
+      h+='<div onclick="viewUserStories(\''+lg+'\')" style="display:flex;flex-direction:column;align-items:center;min-width:60px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;padding:2px;border:'+brd+'"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1c2c38;font-weight:700">'+(u.av&&seeA(u)?'<img src="'+u.av+'" style="width:100%;height:100%;object-fit:cover">':(u.d||lg)[0].toUpperCase())+'</div></div><span style="font-size:11px;margin-top:4px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(lg===uL?"Вы":u.d)+'</span></div>';
+    });
+    dr.innerHTML=h;
+  }
+
+  window.openStoryEd=function(){
+    ed={type:"img",img:null,vidUrl:null,col:"#00e5ff",paths:[],cur:null,texts:[],ttl:24};
+    let m=document.getElementById("stEdMod2");
+    if(!m){m=document.createElement("div");m.id="stEdMod2";m.style.cssText="position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column";document.body.appendChild(m);}
+    m.style.display="flex";
+    m.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(0,0,0,.8)"><button class="t" style="margin:0;padding:6px 12px" onclick="document.getElementById(\'stEdMod2\').style.display=\'none\'">✕</button><div style="display:flex;gap:6px;align-items:center"><input type="color" value="#00e5ff" onchange="edSetCol(this.value)" style="width:30px;height:30px;border:none;background:none;padding:0"><button class="t" style="margin:0;padding:6px 9px" onclick="edAddTxt()">Aa</button><button class="t" style="margin:0;padding:6px 9px" onclick="edUndo()">↩️</button><label class="t" style="margin:0;padding:6px 9px;cursor:pointer">🖼/🎬<input type="file" accept="image/*,video/*" style="display:none" onchange="edPickMedia(this)"></label></div></div><div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative"><video id="stVidPrev" controls playsinline style="display:none;max-width:100%;max-height:100%;border-radius:12px"></video><canvas id="stCvsFull" width="360" height="540" style="max-width:100%;max-height:100%;border-radius:12px;touch-action:none"></canvas></div><div style="padding:10px;background:#111b21"><div style="display:flex;gap:6px;margin-bottom:8px;justify-content:center">'+[5,12,24,48].map(h=>'<button class="t stTtlB" data-h="'+h+'" onclick="edSetTtl('+h+')" style="margin:0;padding:4px 10px;font-size:12px;'+(h===24?'border:1px solid #00e5ff;color:#00e5ff':'')+'">⏱ '+h+' ч</button>').join("")+'</div><div class="row"><input id="stCapFull" placeholder="Добавить подпись..." style="margin:0"><button style="margin:0;background:#00a884;color:#fff" onclick="sendFullStory()">➤</button></div></div>';
+    let c=document.getElementById("stCvsFull");
+    const pos=e=>{let rc=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return{x:(t.clientX-rc.left)*(c.width/rc.width),y:(t.clientY-rc.top)*(c.height/rc.height)};};
+    const st=e=>{e.preventDefault();ed.cur={c:ed.col,pts:[pos(e)]};ed.paths.push(ed.cur);};
+    const mv=e=>{if(!ed.cur)return;e.preventDefault();ed.cur.pts.push(pos(e));paintCvs();};
+    c.onmousedown=st;c.onmousemove=mv;window.onmouseup=()=>{ed.cur=null;};
+    c.ontouchstart=st;c.ontouchmove=mv;c.ontouchend=()=>{ed.cur=null;};
+    paintCvs();
+  };
+  window.edSetCol=c=>{ed.col=c;};
+  window.edSetTtl=h=>{ed.ttl=h;document.querySelectorAll(".stTtlB").forEach(b=>{let a=Number(b.dataset.h)===h;b.style.border=a?"1px solid #00e5ff":"";b.style.color=a?"#00e5ff":"";});};
+  window.edUndo=()=>{if(ed.texts.length)ed.texts.pop();else ed.paths.pop();paintCvs();};
+  window.edAddTxt=()=>{let t=prompt("Текст поверх истории:");if(t){ed.texts.push({t:t,x:180,y:270,c:ed.col});paintCvs();}};
+  window.edPickMedia=inp=>{
+    let f=inp.files&&inp.files[0];if(!f)return;
+    let r=new FileReader();
+    r.onload=e=>{
+      if(f.type.startsWith("video/")){
+        ed.type="vid";ed.vidUrl=e.target.result;
+        document.getElementById("stCvsFull").style.display="none";
+        let v=document.getElementById("stVidPrev");v.src=ed.vidUrl;v.style.display="block";
+      }else{
+        ed.type="img";ed.vidUrl=null;
+        document.getElementById("stVidPrev").style.display="none";
+        document.getElementById("stCvsFull").style.display="block";
+        let im=new Image();im.onload=()=>{ed.img=im;paintCvs();};im.src=e.target.result;
+      }
+    };
+    r.readAsDataURL(f);
+  };
+  function paintCvs(){
+    let c=document.getElementById("stCvsFull");if(!c)return;
+    let ctx=c.getContext("2d"),g=ctx.createLinearGradient(0,0,c.width,c.height);
+    g.addColorStop(0,"#0f2027");g.addColorStop(0.5,"#203a43");g.addColorStop(1,"#2c5364");
+    ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
+    if(ed.img){let r=Math.min(c.width/ed.img.width,c.height/ed.img.height),nw=ed.img.width*r,nh=ed.img.height*r;ctx.drawImage(ed.img,(c.width-nw)/2,(c.height-nh)/2,nw,nh);}
+    ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";
+    ed.paths.forEach(p=>{if(p.pts.length<2)return;ctx.strokeStyle=p.c;ctx.beginPath();ctx.moveTo(p.pts[0].x,p.pts[0].y);p.pts.forEach(pt=>ctx.lineTo(pt.x,pt.y));ctx.stroke();});
+    ctx.font="bold 24px sans-serif";ctx.textAlign="center";
+    ed.texts.forEach(tx=>{ctx.fillStyle="rgba(0,0,0,0.55)";ctx.fillRect(20,tx.y-24,c.width-40,34);ctx.fillStyle=tx.c;ctx.fillText(tx.t,tx.x,tx.y);});
+  }
+  window.sendFullStory=async function(){
+    let cap=document.getElementById("stCapFull").value.trim(),now=Date.now();
+    let media=ed.type==="vid"?ed.vidUrl:document.getElementById("stCvsFull").toDataURL("image/jpeg",0.72);
+    let meta={exp:now+ed.ttl*3600000,ttl:ed.ttl,cap:cap,tp:ed.type,views:new Array()};
+    document.getElementById("stEdMod2").style.display="none";
+    await sb("app_rooms","POST",{id:"__STORIES__",tp:"sys",pub:0,own:"sys",mem:new Array(),n:"Stories",cnt:0,last:"",lw:"",typ:{}});
+    await sb("app_messages","POST",{id:"ST_"+now,room_id:"__STORIES__",w:uN,lg:uL,nk:eqN,t:"ST::"+JSON.stringify(meta),img:media,tm:ed.ttl+"ч",ru:{},created_at:now});
+    syncStories();
+  };
+  window.viewUserStories=function(lg){let list=stList.filter(x=>x.lg===lg);if(!list.length)return;stView={list:list,idx:0,t:null};renderOneStory();};
+  function renderOneStory(){
+    clearTimeout(stView.t);
+    let s=stView.list[stView.idx];if(!s){closeFullSt();return;}
+    let meta=pMeta(s.t)||{cap:"",tp:"img",views:new Array()},seen=JSON.parse(localStorage.getItem("tm_st_seen")||"[]");
+    if(!seen.includes(s.id)){seen.push(s.id);localStorage.setItem("tm_st_seen",JSON.stringify(seen));drawDrawer();}
+    if(s.lg!==uL&&!(meta.views||new Array()).includes(uL)){meta.views=(meta.views||new Array()).concat(new Array(uL));sb("app_messages?id=eq."+encodeURIComponent(s.id),"PATCH",{t:"ST::"+JSON.stringify(meta)});}
+    let v=document.getElementById("stViewMod2");
+    if(!v){v=document.createElement("div");v.id="stViewMod2";v.style.cssText="position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column";document.body.appendChild(v);}
+    v.style.display="flex";
+    let bars=stView.list.map((_,i)=>'<div style="flex:1;height:3px;border-radius:2px;background:'+(i<=stView.idx?'#00e5ff':'rgba(255,255,255,.3)')+'"></div>').join("");
+    let u=(typeof dbU!=="undefined"&&dbU[s.lg])||{d:s.w};
+    let medHtml=meta.tp==="vid"?'<video src="'+s.img+'" autoplay playsinline style="max-width:100%;max-height:100%"></video>':'<img src="'+s.img+'" style="max-width:100%;max-height:100%;object-fit:contain">';
+    v.innerHTML='<div style="display:flex;gap:4px;padding:10px 10px 4px">'+bars+'</div><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px"><div style="display:flex;align-items:center;gap:8px"><b>'+(u.d||s.w)+'</b><span class="sub">⏱ '+s.tm+'</span></div><div style="display:flex;gap:8px">'+(s.lg===uL?'<span class="sub" style="align-self:center">👁 '+(meta.views||new Array()).length+'</span><button class="d" style="margin:0;padding:4px 8px" onclick="delFullSt(\''+s.id+'\')">🗑</button>':'')+'<button class="t" style="margin:0;padding:4px 10px" onclick="closeFullSt()">✕</button></div></div><div onclick="nextFullSt()" style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">'+medHtml+(meta.cap?'<div style="position:absolute;bottom:16px;left:12px;right:12px;background:rgba(0,0,0,.65);padding:10px;border-radius:12px;text-align:center">'+meta.cap+'</div>':'')+'</div>'+(s.lg!==uL?'<div class="row" style="padding:10px;background:#111b21"><input id="stRepFull" placeholder="Ответить на историю..." style="margin:0"><button style="margin:0" onclick="repFullSt(\''+s.lg+'\')">➤</button></div>':'');
+    stView.t=setTimeout(nextFullSt,meta.tp==="vid"?12000:5000);
+  }
+  window.nextFullSt=()=>{stView.idx++;if(stView.idx>=stView.list.length)closeFullSt();else renderOneStory();};
+  window.closeFullSt=()=>{clearTimeout(stView.t);let v=document.getElementById("stViewMod2");if(v)v.style.display="none";};
+  window.delFullSt=async id=>{await sb("app_messages?id=eq."+encodeURIComponent(id),"DELETE");closeFullSt();syncStories();};
+  window.repFullSt=async lg=>{let t=document.getElementById("stRepFull").value.trim();if(!t)return;closeFullSt();await startDM(lg);setTimeout(()=>pushM({t:"📖 Ответ на историю: "+t},"📖 Ответ на историю: "+t),400);};
+})();
