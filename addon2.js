@@ -72,15 +72,21 @@ setInterval(function(){
     if(hdr&&hdr.parentNode)hdr.parentNode.insertBefore(dr,hdr.nextSibling);
   }
 },400);
-setTimeout(function(){
-  let d=document.createElement("div");
-  d.style.cssText="position:fixed;bottom:72px;left:8px;right:8px;background:rgba(0,0,0,.92);color:#00e5ff;padding:10px;border-radius:10px;font-size:11px;z-index:99999;border:1px solid #00e5ff;line-height:1.4";
-  let t=Array.from(document.querySelectorAll("*")).find(el=>el.children.length<=1&&(el.textContent||"").includes("Тау мессенджер"));
-  let c=document.getElementById("cList");
-  let info="✅ Инспектор активен | uL="+(typeof uL!=="undefined"?uL:"НЕТ")+" | stMiniHdr="+(document.getElementById("stMiniHdr")?"ЕСТЬ":"НЕТ");
-  info+="\nЗаголовок: "+(t?("<"+t.tagName.toLowerCase()+" id='"+t.id+"' class='"+t.className+"'> (родитель: <"+t.parentElement.tagName.toLowerCase()+" class='"+t.parentElement.className+"'>)"):"НЕ НАЙДЕН");
-  info+="\ncList: "+(c?("ЕСТЬ (родитель: <"+c.parentElement.tagName.toLowerCase()+" class='"+c.parentElement.className+"'>)"):"НЕ НАЙДЕН");
-  d.innerText=info+"\n(нажми чтобы закрыть)";
-  d.onclick=()=>d.remove();
-  document.body.appendChild(d);
-},3000);
+setInterval(function(){
+  let old=document.getElementById("stMiniHdr");
+  if(old&&old.closest("head"))old.remove();
+  if(document.getElementById("stMiniHdr")||typeof uL==="undefined"||!uL)return;
+  let tEl=Array.from(document.body.querySelectorAll("*")).find(el=>el.children.length===0&&el.textContent.trim()==="Тау мессенджер");
+  if(tEl){
+    let mini=document.createElement("span");mini.id="stMiniHdr";
+    mini.style.cssText="display:inline-flex;align-items:center;margin-left:8px;cursor:pointer;vertical-align:middle";
+    mini.innerHTML='<span style="width:24px;height:24px;border-radius:50%;border:2px solid #00e5ff;background:#1c2c38;color:#00e5ff;font-size:15px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">+</span>';
+    mini.onclick=(e)=>{e.stopPropagation();let d=document.getElementById("stExpDrawer");if(d)d.style.display=d.style.display==="none"?"flex":"none";};
+    tEl.appendChild(mini);
+    let hdr=tEl.closest("div");
+    let dr=document.createElement("div");dr.id="stExpDrawer";
+    dr.style.cssText="display:none;gap:12px;overflow-x:auto;padding:10px 12px;background:var(--bar);border-bottom:1px solid var(--brd);align-items:center";
+    dr.innerHTML='<div onclick="openStoryEd()" style="display:flex;flex-direction:column;align-items:center;cursor:pointer"><div style="width:50px;height:50px;border-radius:50%;border:2px dashed #00e5ff;display:flex;align-items:center;justify-content:center;font-size:22px;color:#00e5ff">+</div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
+    if(hdr&&hdr.parentNode)hdr.parentNode.insertBefore(dr,hdr.nextSibling);
+  }
+},400);
