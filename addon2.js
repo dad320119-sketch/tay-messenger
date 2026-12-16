@@ -444,3 +444,14 @@ setInterval(function(){
     }
   }
 },250);
+setInterval(function(){
+  document.querySelectorAll("#stBtnNew,#stMiniHdr,#stDrawerNew,#stExpDrawer").forEach(e=>e.remove());
+  let ht=Array.from(document.querySelectorAll(".htitle")).find(e=>e.offsetParent!==null);
+  if(ht&&!navigator.onLine&&!ht.textContent.includes("Ожидание сети")){
+    ht.dataset.origTitle=ht.innerHTML;
+    ht.innerHTML='<span class="spin"></span> Ожидание сети...';
+  }else if(ht&&navigator.onLine&&ht.dataset.origTitle){
+    ht.innerHTML=ht.dataset.origTitle;
+    delete ht.dataset.origTitle;
+  }
+},200);
