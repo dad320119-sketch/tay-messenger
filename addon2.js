@@ -308,3 +308,58 @@ setInterval(function(){
     loadAllSt();
   };
 })();
+setInterval(function(){
+  let ib=document.getElementById("infoBody");
+  if(ib&&ib.offsetParent!==null&&!ib.dataset.btnsOk){
+    let sub=ib.querySelector(".sub");
+    let m=sub&&(sub.textContent||"").match(/@([^\s•]+)/);
+    let lg=m&&m[1];
+    if(lg&&typeof uL!=="undefined"&&lg!==uL&&typeof dbU!=="undefined"&&dbU[lg]){
+      ib.dataset.btnsOk="1";
+      let u=dbU[lg],isDel=!!u.del_reason;
+      let isF=(typeof frList!=="undefined"?frList:new Array()).includes(lg);
+      let isB=(typeof blList!=="undefined"?blList:new Array()).includes(lg);
+      let clsBtn=Array.from(ib.querySelectorAll("button")).find(b=>b.textContent.trim()==="Закрыть");
+      let box=document.createElement("div");
+      box.innerHTML=(!isDel?'<button style="width:100%;margin-top:8px;background:#00a884;color:#fff" onclick="closeM(\'infoMod\');startDM(\''+lg+'\')">💬 Написать сообщение</button>':'')
+        +'<div class="row" style="margin-top:6px"><button class="t" style="flex:1;margin:0" onclick="togFr(\''+lg+'\');document.getElementById(\'infoBody\').dataset.btnsOk=\'\'">'+(isF?'➖ Из контактов':'➕ В контакты')+'</button>'
+        +'<button class="d" style="flex:1;margin:0" onclick="togBl(\''+lg+'\');document.getElementById(\'infoBody\').dataset.btnsOk=\'\'">'+(isB?'✅ Разблокировать':'🚫 Заблокировать')+'</button></div>'
+        +(isDel?'<button class="d" style="width:100%;margin-top:6px" onclick="closeM(\'infoMod\');askDelChat()">🗑 Удалить чат</button>':'');
+      if(clsBtn)ib.insertBefore(box,clsBtn);else ib.appendChild(box);
+    }
+  }else if(ib&&ib.offsetParent===null){ib.dataset.btnsOk="";}
+},300);
+
+window.sendFullStory=async function(){
+  let cap=document.getElementById("stCapFull").value.trim(),now=Date.now();
+  let cvs=document.getElementById("stCvsFull"),vid=document.getElementById("stVidPrev");
+  let isVid=vid&&vid.style.display!=="none"&&vid.src;
+  let media=isVid?vid.src:cvs.toDataURL("image/jpeg",0.55);
+  let actBtn=document.querySelector(".stTtlB[style*='00e5ff']");
+  let ttl=actBtn?Number(actBtn.dataset.h):24;
+  let priv=localStorage.getItem("tm_st_priv")||"all";
+  let meta={exp:now+ttl*3600000,ttl:ttl,cap:cap,tp:isVid?"vid":"img",priv:priv,fr:typeof frList!=="undefined"?frList:new Array(),views:new Array()};
+  document.getElementById("stEdMod2").style.display="none";
+  await sb("app_rooms","POST",{id:"__STORIES__",tp:"sys",pub:0,own:"sys",mem:new Array(),n:"Stories",cnt:0,last:"",lw:"",typ:{}});
+  let res=await sb("app_messages","POST",{id:"ST_"+now,room_id:"__STORIES__",w:uN,lg:uL,nk:eqN,t:"ST::"+JSON.stringify(meta),img:media,tm:ttl+"ч",ru:{},created_at:now});
+  if(res&&res.message)alert("Ошибка публикации: "+res.message);
+  let w=document.getElementById("tgStWrap");if(w)w.style.maxHeight="96px";
+};
+setInterval(function(){
+  if(!window._delStRoom&&typeof sb==="function"){window._delStRoom=1;sb("app_rooms?id=eq.__STORIES__","DELETE");}
+  document.querySelectorAll("#cList .chat, #cList .item").forEach(el=>{if((el.textContent||"").includes("Stories"))el.style.display="none";});
+},300);
+
+window.sendFullStory=async function(){
+  let cap=document.getElementById("stCapFull").value.trim(),now=Date.now();
+  let cvs=document.getElementById("stCvsFull"),vid=document.getElementById("stVidPrev");
+  let isVid=vid&&vid.style.display!=="none"&&vid.src;
+  let media=isVid?vid.src:cvs.toDataURL("image/jpeg",0.55);
+  let actBtn=document.querySelector(".stTtlB[style*='00e5ff']");
+  let ttl=actBtn?Number(actBtn.dataset.h):24;
+  let priv=localStorage.getItem("tm_st_priv")||"all";
+  let meta={exp:now+ttl*3600000,ttl:ttl,cap:cap,tp:isVid?"vid":"img",priv:priv,fr:typeof frList!=="undefined"?frList:new Array(),views:new Array()};
+  document.getElementById("stEdMod2").style.display="none";
+  await sb("app_messages","POST",{id:"ST_"+now,room_id:"__STORIES__",w:uN,lg:uL,nk:eqN,t:"ST::"+JSON.stringify(meta),img:media,tm:ttl+"ч",ru:{},created_at:now});
+  let w=document.getElementById("tgStWrap");if(w)w.style.maxHeight="96px";
+};
