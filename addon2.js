@@ -363,3 +363,26 @@ window.sendFullStory=async function(){
   await sb("app_messages","POST",{id:"ST_"+now,room_id:"__STORIES__",w:uN,lg:uL,nk:eqN,t:"ST::"+JSON.stringify(meta),img:media,tm:ttl+"ч",ru:{},created_at:now});
   let w=document.getElementById("tgStWrap");if(w)w.style.maxHeight="96px";
 };
+window.myTogFr=async function(lg){
+  if(typeof frList==="undefined")window.frList=new Array();
+  let i=frList.indexOf(lg);
+  if(i>=0)frList.splice(i,1);else frList.push(lg);
+  localStorage.setItem("tm_fr",JSON.stringify(frList));
+  if(typeof sb==="function"&&typeof uL!=="undefined"&&uL)await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{fr:frList});
+  let ib=document.getElementById("infoBody");if(ib)ib.dataset.btnsOk="";
+};
+
+window.myTogBl=async function(lg){
+  if(typeof blList==="undefined")window.blList=new Array();
+  let i=blList.indexOf(lg);
+  if(i>=0)blList.splice(i,1);else blList.push(lg);
+  localStorage.setItem("tm_bl",JSON.stringify(blList));
+  if(typeof sb==="function"&&typeof uL!=="undefined"&&uL)await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{bl:blList});
+  let ib=document.getElementById("infoBody");if(ib)ib.dataset.btnsOk="";
+};
+
+setInterval(function(){
+  let ib=document.getElementById("infoBody");if(!ib||ib.offsetParent===null)return;
+  ib.querySelectorAll("button[onclick*='togFr(']").forEach(b=>b.setAttribute("onclick",b.getAttribute("onclick").replace("togFr(","myTogFr(")));
+  ib.querySelectorAll("button[onclick*='togBl(']").forEach(b=>b.setAttribute("onclick",b.getAttribute("onclick").replace("togBl(","myTogBl(")));
+},250);
