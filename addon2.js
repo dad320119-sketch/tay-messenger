@@ -219,3 +219,92 @@ setInterval(function(){
   window.delFullSt=async id=>{await sb("app_messages?id=eq."+encodeURIComponent(id),"DELETE");closeFullSt();syncStories();};
   window.repFullSt=async lg=>{let t=document.getElementById("stRepFull").value.trim();if(!t)return;closeFullSt();await startDM(lg);setTimeout(()=>pushM({t:"📖 Ответ на историю: "+t},"📖 Ответ на историю: "+t),400);};
 })();
+setInterval(function(){
+  document.querySelectorAll("#stExpDrawer").forEach(e=>e.remove());
+  let drs=document.querySelectorAll("#stDrawerNew");
+  for(let i=1;i<drs.length;i++)drs[i].remove();
+  if(drs[0]&&!drs[0].dataset.ok){drs[0].dataset.ok="1";drs[0].style.display="none";}
+  let btns=document.querySelectorAll("#stBtnNew,#stMiniHdr");
+  for(let i=1;i<btns.length;i++)btns[i].remove();
+},200);
+(function(){
+  let stBar=null,stOpen=false,sy=0,myPriv=localStorage.getItem("tm_st_priv")||"all";
+
+  setInterval(()=>{
+    document.querySelectorAll("#stExpDrawer,#stDrawerNew,#stBtnNew,#stMiniHdr").forEach(e=>e.remove());
+    let hdr=Array.from(document.querySelectorAll(".hdr")).find(e=>e.offsetParent!==null);
+    if(hdr&&!document.getElementById("tgStWrap")){
+      let w=document.createElement("div");w.id="tgStWrap";
+      w.style.cssText="max-height:0;overflow:hidden;transition:max-height .28s ease;background:var(--bar);border-bottom:1px solid var(--brd);flex-shrink:0";
+      w.innerHTML='<div id="tgStRow" style="display:flex;gap:12px;overflow-x:auto;padding:10px 14px;align-items:center"></div>';
+      hdr.parentNode.insertBefore(w,hdr.nextSibling);
+      stBar=w;
+    }
+    let privBtn=Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Готово"&&b.closest(".modal,[id*='Mod']"));
+    if(privBtn&&!document.getElementById("stPrivSel")){
+      let sel=document.createElement("select");sel.id="stPrivSel";
+      sel.style.cssText="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--brd);background:var(--in);color:var(--txt);margin-bottom:10px";
+      sel.innerHTML='<option value="all">Истории видят все</option><option value="contacts">Истории видят мои контакты</option><option value="nobody">Истории не видит никто</option>';
+      sel.value=myPriv;
+      sel.onchange=()=>{myPriv=sel.value;localStorage.setItem("tm_st_priv",myPriv);if(typeof sb==="function"&&typeof uL!=="undefined"&&uL)sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{st_priv:myPriv});};
+      privBtn.parentNode.insertBefore(sel,privBtn);
+    }
+  },250);
+
+  document.addEventListener("touchstart",e=>{if(e.touches[0])sy=e.touches[0].clientY;},{passive:true});
+  document.addEventListener("touchmove",e=>{
+    if(!stBar||!e.touches[0])return;
+    let dy=e.touches[0].clientY-sy,m=document.querySelector(".main");
+    if(dy>45&&(!m||m.scrollTop<=2)&&!stOpen){stOpen=true;stBar.style.maxHeight="96px";}
+    else if(dy<-35&&stOpen){stOpen=false;stBar.style.maxHeight="0px";}
+  },{passive:true});
+  let allSt=[];
+  function pM(t){try{if(t&&t.startsWith("ST::"))return JSON.parse(t.slice(4));}catch(e){}return null;}
+  async function loadAllSt(){
+    if(typeof sb!=="function"||typeof uL==="undefined"||!uL)return;
+    let r=await sb("app_messages?room_id=eq.__STORIES__&order=created_at.desc&limit=80");
+    if(Array.isArray(r)){
+      let now=Date.now();
+      allSt=r.filter(x=>{
+        let m=pM(x.t);if(!m||m.exp<=now)return false;
+        if(x.lg===uL)return true;
+        let p=m.priv||"all";
+        if(p==="nobody")return false;
+        if(p==="contacts"&&!(m.fr||new Array()).includes(uL))return false;
+        return true;
+      });
+    }
+    paintRow();
+  }
+  setInterval(loadAllSt,6000);setTimeout(loadAllSt,800);
+
+  function paintRow(){
+    let row=document.getElementById("tgStRow");if(!row||typeof uL==="undefined"||!uL)return;
+    let byU={};allSt.forEach(s=>{if(!byU[s.lg])byU[s.lg]=new Array();byU[s.lg].push(s);});
+    let seen=JSON.parse(localStorage.getItem("tm_st_seen")||"[]");
+    let me=(typeof dbU!=="undefined"&&dbU[uL])||{d:uL};
+    let myAv=me.av?'<img src="'+me.av+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<div style="width:100%;height:100%;border-radius:50%;background:#1c2c38;display:flex;align-items:center;justify-content:center;font-weight:700">'+(me.d||uL)[0].toUpperCase()+'</div>';
+    let h='<div onclick="openStoryEd()" style="display:flex;flex-direction:column;align-items:center;min-width:60px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;position:relative">'+myAv+'<div style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#00e5ff;color:#0b141a;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bar)">+</div></div><span style="font-size:11px;margin-top:4px">Моя</span></div>';
+    Object.keys(byU).forEach(lg=>{
+      let list=byU[lg],u=(typeof dbU!=="undefined"&&dbU[lg])||{d:lg},allS=list.every(x=>seen.includes(x.id));
+      let brd=allS?"2px solid #555":"2.5px solid #00e5ff";
+      h+='<div onclick="viewUserStories(\''+lg+'\')" style="display:flex;flex-direction:column;align-items:center;min-width:60px;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;padding:2px;border:'+brd+'"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#1c2c38;font-weight:700">'+(u.av&&seeA(u)?'<img src="'+u.av+'" style="width:100%;height:100%;object-fit:cover">':(u.d||lg)[0].toUpperCase())+'</div></div><span style="font-size:11px;margin-top:4px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(lg===uL?"Вы":u.d)+'</span></div>';
+    });
+    row.innerHTML=h;
+  }
+
+  const _oldSend=window.sendFullStory;
+  window.sendFullStory=async function(){
+    let cap=document.getElementById("stCapFull").value.trim(),now=Date.now();
+    let cvs=document.getElementById("stCvsFull"),vid=document.getElementById("stVidPrev");
+    let isVid=vid&&vid.style.display!=="none"&&vid.src;
+    let media=isVid?vid.src:cvs.toDataURL("image/jpeg",0.72);
+    let actBtn=document.querySelector(".stTtlB[style*='00e5ff']");
+    let ttl=actBtn?Number(actBtn.dataset.h):24;
+    let meta={exp:now+ttl*3600000,ttl:ttl,cap:cap,tp:isVid?"vid":"img",priv:myPriv,fr:typeof frList!=="undefined"?frList:new Array(),views:new Array()};
+    document.getElementById("stEdMod2").style.display="none";
+    await sb("app_rooms","POST",{id:"__STORIES__",tp:"sys",pub:0,own:"sys",mem:new Array(),n:"Stories",cnt:0,last:"",lw:"",typ:{}});
+    await sb("app_messages","POST",{id:"ST_"+now,room_id:"__STORIES__",w:uN,lg:uL,nk:eqN,t:"ST::"+JSON.stringify(meta),img:media,tm:ttl+"ч",ru:{},created_at:now});
+    loadAllSt();
+  };
+})();
