@@ -419,3 +419,71 @@ setInterval(function(){
     else ht.textContent="Тау мессенджер";
   }
 })();
+(function(){
+  // 1. Рабочий ответ на историю (прямая отправка в ЛС автору)
+  window.repFullSt=async function(lg){
+    let inp=document.getElementById("stRepFull");
+    let txt=inp&&inp.value.trim();
+    if(!txt||typeof uL==="undefined"||!uL||typeof sb!=="function")return;
+    closeFullSt();
+    let pair=[uL,lg].sort();
+    let rid="dm_"+pair[0]+"_"+pair[1];
+    let now=Date.now();
+    let dt=new Date(now);
+    let tm=String(dt.getHours()).padStart(2,"0")+":"+String(dt.getMinutes()).padStart(2,"0");
+    let u=(typeof dbU!=="undefined"&&dbU[lg])||{d:lg};
+    await sb("app_rooms","POST",{id:rid,tp:"dm",pub:0,own:uL,mem:pair,n:u.d||lg,cnt:0,last:"📖 Ответ на историю: "+txt,lw:uL,typ:{}});
+    await sb("app_messages","POST",{id:"M_"+now,room_id:rid,w:typeof uN!=="undefined"?uN:uL,lg:uL,nk:typeof eqN!=="undefined"?eqN:"",t:"📖 Ответ на историю: "+txt,tm:tm,ru:{},created_at:now});
+    await sb("app_rooms?id=eq."+encodeURIComponent(rid),"PATCH",{last:"📖 Ответ на историю: "+txt,lw:uL});
+    if(typeof startDM==="function")startDM(lg);
+  };
+
+  // 2. Поиск юзера и рабочие кнопки "Снести акк" и "Выкинуть"
+  function findTargetUser(q){
+    q=String(q||"").trim().replace(/^[@#]/,"").toLowerCase();
+    if(!q||typeof dbU==="undefined")return null;
+    return Object.values(dbU).find(u=>u&&(String(u.l||"").toLowerCase()===q||String(u.sid||"").toLowerCase()===q||String(u.d||"").toLowerCase()===q));
+  }
+
+  document.addEventListener("click",async function(e){
+    let btn=e.target&&e.target.closest("button");if(!btn)return;
+    let tx=(btn.textContent||"").trim();
+    if(tx.includes("Снести акк")||tx.includes("Выкинуть")){
+      let box=btn.parentElement&&btn.parentElement.parentElement;
+      let inps=box?Array.from(box.querySelectorAll("input")):[];
+      let targetInp=inps.find(i=>(i.placeholder||"").includes("ID/Ник/Логин"))||inps[0];
+      let reasonInp=inps.find(i=>(i.placeholder||"").includes("Причина сноса"))||inps[1];
+      let u=findTargetUser(targetInp&&targetInp.value);
+      if(!u){alert("Пользователь не найден");return;}
+      if(tx.includes("Снести акк")){
+        let rsn=(reasonInp&&reasonInp.value.trim())||"Нарушение правил";
+        await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{d:"👻 Удалённый аккаунт",del_reason:rsn,p:"DEL_"+Date.now(),av:"",bio:"",ban:true,ban_until:0});
+        dbU[u.l].del_reason=rsn;dbU[u.l].d="👻 Удалённый аккаунт";dbU[u.l].ban=true;
+        alert("💀 Аккаунт @"+u.l+" полностью снесён!");
+      }else{
+        await sb("app_users?l=eq."+encodeURIComponent(u.l),"PATCH",{bio:"KICK_"+Date.now()});
+        alert("🚪 Пользователь @"+u.l+" выкинут из аккаунта!");
+      }
+    }
+  },true);
+
+  // 3. Автовыброс при сносе/бане/кике + скрытие снесённых в "Логины/Пароли"
+  setInterval(async function(){
+    document.querySelectorAll("*").forEach(el=>{
+      if(el.children.length>0&&(el.textContent||"").includes("Удалённый аккаунт")&&(el.textContent||"").includes("Пароль:")){
+        let card=el.closest("div[style*='border-radius'],.item,.card")||el;
+        if(card&&!card.textContent.includes("База аккаунтов"))card.style.display="none";
+      }
+    });
+    if(typeof uL==="undefined"||!uL||typeof sb!=="function")return;
+    let res=await sb("app_users?l=eq."+encodeURIComponent(uL)+"&select=l,del_reason,ban,ban_until,bio");
+    let me=Array.isArray(res)&&res[0];
+    if(!me)return;
+    if(me.del_reason||(me.ban&&(me.ban_until===0||me.ban_until>Date.now()))){
+      localStorage.clear();sessionStorage.clear();location.reload();
+    }else if(me.bio&&String(me.bio).startsWith("KICK_")){
+      await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{bio:""});
+      localStorage.clear();sessionStorage.clear();location.reload();
+    }
+  },2500);
+})();
