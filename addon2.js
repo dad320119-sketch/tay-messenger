@@ -52,3 +52,23 @@
     m.style.display="flex";m.innerHTML='<div style="display:flex;justify-content:space-between;padding:12px"><button class="t" style="margin:0" onclick="document.getElementById(\'stEdMod2\').style.display=\'none\'">✕</button><span style="align-self:center;font-weight:700">Новая история</span><button style="margin:0;background:#00a884;color:#fff" onclick="alert(\'История опубликована!\');document.getElementById(\'stEdMod2\').style.display=\'none\'">➤</button></div><div style="flex:1;display:flex;align-items:center;justify-content:center;padding:16px"><textarea placeholder="Текст истории..." style="width:100%;height:260px;background:linear-gradient(135deg,#0f2027,#2c5364);color:#fff;border:1px solid #00e5ff;border-radius:16px;padding:16px;font-size:20px;text-align:center"></textarea></div>';
   };
 })();
+setInterval(function(){
+  if(document.getElementById("stMiniHdr")||typeof uL==="undefined"||!uL)return;
+  let target=null,w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+  while(n=w.nextNode()){if(n.nodeValue&&(n.nodeValue.includes("Тау мессенджер")||n.nodeValue.includes("Соединение"))){target=n.parentElement;break;}}
+  if(!target)target=Array.from(document.querySelectorAll("#app b,#app h1,#app h2,#app h3,#app span,#app div")).find(el=>el.children.length<2&&(el.textContent||"").includes("Тау мессенджер"));
+  let cList=document.getElementById("cList");
+  let hdr=(target&&target.closest("div"))||(cList&&cList.parentElement&&cList.parentElement.firstElementChild);
+  if(!target&&hdr)target=hdr.firstElementChild||hdr;
+  if(target){
+    let mini=document.createElement("span");mini.id="stMiniHdr";
+    mini.style.cssText="display:inline-flex;align-items:center;margin-left:8px;cursor:pointer;vertical-align:middle;z-index:99";
+    mini.innerHTML='<span style="width:24px;height:24px;border-radius:50%;border:2px solid #00e5ff;background:#1c2c38;color:#00e5ff;font-size:15px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">+</span>';
+    mini.onclick=(e)=>{e.stopPropagation();let d=document.getElementById("stExpDrawer");if(d)d.style.display=d.style.display==="none"?"flex":"none";};
+    target.appendChild(mini);
+    let dr=document.createElement("div");dr.id="stExpDrawer";
+    dr.style.cssText="display:none;gap:12px;overflow-x:auto;padding:10px 12px;background:var(--bar);border-bottom:1px solid var(--brd);align-items:center";
+    dr.innerHTML='<div onclick="openStoryEd()" style="display:flex;flex-direction:column;align-items:center;cursor:pointer"><div style="width:50px;height:50px;border-radius:50%;border:2px dashed #00e5ff;display:flex;align-items:center;justify-content:center;font-size:22px;color:#00e5ff">+</div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
+    if(hdr&&hdr.parentNode)hdr.parentNode.insertBefore(dr,hdr.nextSibling);
+  }
+},400);
