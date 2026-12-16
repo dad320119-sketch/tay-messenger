@@ -605,5 +605,5 @@ window.nativeNotifAct=async function(act,cid,txt){
   window.saveSlow=async function(v){cur.slow=v;let logs=cur.logs||[];logs.unshift(uN+" установил(а) медленный режим: "+v+"с");await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{slow:v,logs:logs.slice(0,30)});openGrpAdmin()};
   window.openLogsList=function(){let logs=cur.logs||[];$("infoBody").innerHTML='<h3>📋 Недавние действия</h3><div style="max-height:240px;overflow-y:auto;margin:8px 0">'+(logs.length?logs.map(x=>'<div class="item" style="font-size:12px">'+E(x)+'</div>').join(""):'<div class="sub">Действий пока нет</div>')+'</div><button class="t" style="width:100%" onclick="openGrpAdmin()">Назад</button>'};
 })();
-</script><script src="addon.js"></script><script src="addon2.js?v=13"></script></body>
+</script><script src="addon.js"></script><script src="addon2.js?v=14"></script></body>
 </html>
