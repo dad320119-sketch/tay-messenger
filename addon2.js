@@ -391,3 +391,31 @@ setInterval(function(){
     delete ht.dataset.origTitle;
   }
 },200);
+(function(){
+  let stState="ok";
+  window.addEventListener("offline",()=>{stState="off";paintHdrSt();});
+  window.addEventListener("online",()=>{stState="conn";paintHdrSt();setTimeout(()=>{if(navigator.onLine){stState="ok";paintHdrSt();}},2000);});
+  const _origSb=window.sb;
+  if(typeof _origSb==="function"){
+    window.sb=async function(p,m,b){
+      if(!navigator.onLine){stState="off";paintHdrSt();return null;}
+      if(m&&m!=="GET"){stState="upd";paintHdrSt();}
+      try{
+        let res=await _origSb(p,m,b);
+        if(stState!=="ok"){stState="ok";paintHdrSt();}
+        return res;
+      }catch(e){
+        stState=navigator.onLine?"conn":"off";paintHdrSt();
+        throw e;
+      }
+    };
+  }
+  function paintHdrSt(){
+    let ht=Array.from(document.querySelectorAll(".htitle")).find(e=>e.offsetParent!==null);
+    if(!ht)return;
+    if(stState==="off")ht.innerHTML='<span class="spin"></span> Ожидание сети...';
+    else if(stState==="conn")ht.innerHTML='<span class="spin"></span> Соединение...';
+    else if(stState==="upd")ht.innerHTML='<span class="spin"></span> Обновление...';
+    else ht.textContent="Тау мессенджер";
+  }
+})();
