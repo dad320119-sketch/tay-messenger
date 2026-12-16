@@ -16,10 +16,8 @@ jobs:
           java-version: '21'
       - name: Patch Features & Setup Capacitor
         run: |
-          mkdir web && cp addon.js web/addon.js && cp addon2.js web/addon2.js
-          sed -i 's/addon2.js[^"]*/addon2.js/g' index.html
-          cp index.html web/index.html
-          sed -i 's|</body>|<script>(function(){let s="ok",p=()=>{let h=Array.from(document.querySelectorAll(".htitle")).find(e=>e.offsetParent!==null);if(!h)return;h.innerHTML=s==="off"?"<span class=\\"spin\\"></span> Ожидание сети...":s==="conn"?"<span class=\\"spin\\"></span> Соединение...":s==="upd"?"<span class=\\"spin\\"></span> Обновление...":"Тау мессенджер";};window.addEventListener("offline",()=>{s="off";p();});window.addEventListener("online",()=>{s="conn";p();setTimeout(()=>{if(navigator.onLine){s="ok";p();}},2000);});setInterval(()=>{if(!navigator.onLine&&s!=="off"){s="off";p();}else if(navigator.onLine&&s==="off"){s="conn";p();setTimeout(()=>{if(navigator.onLine){s="ok";p();}},1500);}},600);})()</script></body>|' web/index.html
+          mkdir web && cp app1.js web/app1.js && cp app2.js web/app2.js
+          cp index.html web/index.html 
           python3 - << 'PY'
           import re, subprocess
           with open("index.html", "r", encoding="utf-8") as f:
