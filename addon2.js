@@ -90,3 +90,16 @@ setInterval(function(){
     if(hdr&&hdr.parentNode)hdr.parentNode.insertBefore(dr,hdr.nextSibling);
   }
 },400);
+setInterval(function(){
+  let ht=document.querySelector(".htitle"),hdr=document.querySelector(".hdr");
+  if(!ht||!hdr||document.getElementById("stMiniHdr"))return;
+  let mini=document.createElement("span");mini.id="stMiniHdr";
+  mini.style.cssText="display:inline-flex;align-items:center;cursor:pointer";
+  mini.innerHTML='<span style="width:26px;height:26px;border-radius:50%;border:2px solid #00e5ff;background:#1c2c38;color:#00e5ff;font-size:16px;font-weight:900;display:inline-flex;align-items:center;justify-content:center">+</span>';
+  mini.onclick=(e)=>{e.stopPropagation();let d=document.getElementById("stExpDrawer");if(d)d.style.display=d.style.display==="none"?"flex":"none";};
+  ht.appendChild(mini);
+  let dr=document.createElement("div");dr.id="stExpDrawer";
+  dr.style.cssText="display:none;gap:12px;overflow-x:auto;padding:10px 14px;background:var(--bar);border-bottom:1px solid var(--brd);align-items:center;flex-shrink:0";
+  dr.innerHTML='<div onclick="openStoryEd()" style="display:flex;flex-direction:column;align-items:center;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;border:2px dashed #00e5ff;display:flex;align-items:center;justify-content:center;font-size:22px;color:#00e5ff">+</div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
+  hdr.parentNode.insertBefore(dr,hdr.nextSibling);
+},300);
