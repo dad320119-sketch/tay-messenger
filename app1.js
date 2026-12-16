@@ -38,22 +38,23 @@ function setNet(st){
 window.addEventListener("offline",()=>setNet("off"));
 window.addEventListener("online",()=>{setNet("conn");setTimeout(()=>{if(navigator.onLine)setNet("ok");},1500);});
 
-async function sb(path,method="GET",body=null){
+ async function sb(path,method="GET",body=null){
   if(!navigator.onLine){setNet("off");return null;}
   if(method!=="GET")setNet("upd");
   try{
-    let opt={method,headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"return=representation"}};
+    let opt={method,headers:{"apikey":SB_KEY,"Content-Type":"application/json","Prefer":"return=representation"}};
     if(body)opt.body=JSON.stringify(body);
     let r=await fetch(SB_URL+"/rest/v1/"+path,opt);
     if(netState!=="ok")setNet("ok");
-    if(!r.ok)return null;
+    if(!r.ok){window._lastSbErr=r.status+" "+r.statusText;return null;}
     let txt=await r.text();return txt?JSON.parse(txt):[];
-  }catch(e){setNet(navigator.onLine?"conn":"off");return null;}
+  }catch(e){window._lastSbErr=e.message;setNet(navigator.onLine?"conn":"off");return null;}
 }
+
 async function checkPing(){
-  let t0=Date.now();$("pingRes").innerHTML='<span class="spin"></span> Проверка связи...';
+  let t0=Date.now();window._lastSbErr="";$("pingRes").innerHTML='<span class="spin"></span> Проверка связи...';
   let r=await sb("app_users?limit=1");
-  $("pingRes").innerHTML=r?'✅ Сервер доступен • Пинг: <b>'+(Date.now()-t0)+' мс</b>':'❌ Нет ответа от сервера';
+  $("pingRes").innerHTML=r?'✅ Сервер доступен • Пинг: <b>'+(Date.now()-t0)+' мс</b>':'❌ Нет ответа ('+(window._lastSbErr||"проверьте сеть/таблицы")+')';
 }
 
 function setAM(m){authMode=m;$("aTab0").classList.toggle("a",m===0);$("aTab1").classList.toggle("a",m===1);$("aNick").style.display=m===1?"block":"none";}
