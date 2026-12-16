@@ -116,4 +116,3 @@ setInterval(function(){
   dr.innerHTML='<div onclick="openStoryEd()" style="display:flex;flex-direction:column;align-items:center;cursor:pointer"><div style="width:52px;height:52px;border-radius:50%;border:2px dashed #00e5ff;display:flex;align-items:center;justify-content:center;font-size:22px;color:#00e5ff">+</div><span style="font-size:11px;margin-top:4px">Моя история</span></div>';
   hdr.parentNode.insertBefore(dr,hdr.nextSibling);
 },300);
-for(let i=1;i<999;i++)if(i!==window._stKeep)clearInterval(i);
