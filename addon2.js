@@ -72,3 +72,15 @@ setInterval(function(){
     if(hdr&&hdr.parentNode)hdr.parentNode.insertBefore(dr,hdr.nextSibling);
   }
 },400);
+setTimeout(function(){
+  let d=document.createElement("div");
+  d.style.cssText="position:fixed;bottom:72px;left:8px;right:8px;background:rgba(0,0,0,.92);color:#00e5ff;padding:10px;border-radius:10px;font-size:11px;z-index:99999;border:1px solid #00e5ff;line-height:1.4";
+  let t=Array.from(document.querySelectorAll("*")).find(el=>el.children.length<=1&&(el.textContent||"").includes("Тау мессенджер"));
+  let c=document.getElementById("cList");
+  let info="✅ Инспектор активен | uL="+(typeof uL!=="undefined"?uL:"НЕТ")+" | stMiniHdr="+(document.getElementById("stMiniHdr")?"ЕСТЬ":"НЕТ");
+  info+="\nЗаголовок: "+(t?("<"+t.tagName.toLowerCase()+" id='"+t.id+"' class='"+t.className+"'> (родитель: <"+t.parentElement.tagName.toLowerCase()+" class='"+t.parentElement.className+"'>)"):"НЕ НАЙДЕН");
+  info+="\ncList: "+(c?("ЕСТЬ (родитель: <"+c.parentElement.tagName.toLowerCase()+" class='"+c.parentElement.className+"'>)"):"НЕ НАЙДЕН");
+  d.innerText=info+"\n(нажми чтобы закрыть)";
+  d.onclick=()=>d.remove();
+  document.body.appendChild(d);
+},3000);
