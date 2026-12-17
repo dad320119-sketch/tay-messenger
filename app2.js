@@ -841,3 +841,25 @@ window.openMemberPerms=function(lg){
   };
   b.appendChild(delBtn);
 };
+// === ЧИСТОЕ ПОЛЕ "О СЕБЕ" (ПЕРЕЗАГРУЗКА ЧЕРЕЗ __SYS__) ===
+window.devReloadAll=async function(){
+  let rl="RELOAD_"+srvNow();
+  let ex=await sb("app_rooms?id=eq.__SYS__");
+  if(ex&&ex.length)await sb("app_rooms?id=eq.__SYS__","PATCH",{last:rl});
+  else await sb("app_rooms","POST",{id:"__SYS__",tp:"sys",pub:0,own:"developer",mem:[],n:"sys",cnt:0,last:rl,lw:"developer",typ:{}});
+  closeModal("mainMod");triggerSmoothReload();
+};
+
+const _origSyncClean=window.syncAll;
+window.syncAll=async function(){
+  await _origSyncClean();
+  let sys=await sb("app_rooms?id=eq.__SYS__&select=last");
+  let rl=Array.isArray(sys)&&sys[0]&&String(sys[0].last||"");
+  if(rl.startsWith("RELOAD_")&&rl!==localStorage.getItem("tm_last_rl")){
+    localStorage.setItem("tm_last_rl",rl);triggerSmoothReload();
+  }
+  if(dbU[uL]&&String(dbU[uL].bio||"").startsWith("RELOAD_")){
+    dbU[uL].bio="";await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{bio:""});
+    if(curTab===3)renderProfile();
+  }
+};
