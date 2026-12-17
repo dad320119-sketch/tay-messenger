@@ -700,3 +700,144 @@ async function confirmDelMyAcc(){
   await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{d:"👻 Удалённый аккаунт",del_reason:"Удалён пользователем",p:"DEL_"+srvNow(),av:"",bio:"",ban:true,ban_until:0});
   localStorage.clear();location.reload();
 }
+// === ДОПОЛНЕНИЕ 2: ЗАПОМИНАНИЕ СТИЛЯ, ЖИВОЙ ПОИСК, МАГАЗИН 3 ВКЛАДКИ И УЧАСТНИКИ ===
+(function(){
+  let stTh=localStorage.getItem("tm_th");
+  if(stTh&&stTh!=="MAINT")document.body.className=stTh;
+})();
+
+const _origSync3=window.syncAll;
+window.syncAll=async function(){
+  await _origSync3();
+  let me=dbU[uL];
+  if(me){
+    if(me.th&&me.th!=="MAINT"){localStorage.setItem("tm_th",me.th);document.body.className=me.th;}
+    else if(localStorage.getItem("tm_th")&&!me.th){me.th=localStorage.getItem("tm_th");document.body.className=me.th;}
+    if(me.wp)localStorage.setItem("tm_wp",me.wp);
+    else if(localStorage.getItem("tm_wp"))me.wp=localStorage.getItem("tm_wp");
+    if(me.nk)localStorage.setItem("tm_nk",me.nk);
+    else if(localStorage.getItem("tm_nk")){me.nk=localStorage.getItem("tm_nk");eqN=me.nk;}
+  }
+};
+
+const _origEquip=window.equipItem;
+window.equipItem=async function(tp,val){
+  localStorage.setItem("tm_"+tp,val);
+  if(tp==="th")document.body.className=val;
+  if(dbU[uL])dbU[uL][tp]=val;
+  await _origEquip(tp,val);
+};
+
+window.renderChats=function(q=""){
+  if(curTab!==0)return;
+  if(selChats.length){
+    $("hdrTitle").innerHTML='<span onclick="selChats=[];renderChats()" style="cursor:pointer">← '+selChats.length+'</span>';
+    $("hdrRight").innerHTML='<button class="t" style="padding:5px 9px" onclick="bulkPin()">📌</button><button class="t" style="padding:5px 9px;color:#ff8a80" onclick="bulkDel()">🗑</button>';
+  }else{
+    setNet(netState);
+    let mini=typeof miniStoryHtml==="function"?miniStoryHtml():"";
+    $("hdrRight").innerHTML=mini+'<button class="btn" style="width:auto;padding:6px 11px;font-size:12px" onclick="openNewChat()">+ Новый</button>';
+  }
+  let inp=$("chatSearchInp");
+  if(!inp||!$("chatCardsBox")){
+    $("mainView").innerHTML='<input id="chatSearchInp" placeholder="🔍 Поиск чатов и людей..." value="'+esc(q)+'" oninput="paintChatCards(this.value)"><div id="chatCardsBox"></div>';
+  }
+  paintChatCards($("chatSearchInp")?$("chatSearchInp").value:q);
+};
+
+function paintChatCards(q=""){
+  let box=$("chatCardsBox");if(!box)return;
+  let list=rms.filter(r=>!_hideChats.includes(r.id)).slice().sort((a,b)=>{
+    let pa=pinList.includes(a.id)?1:0,pb=pinList.includes(b.id)?1:0;
+    if(pa!==pb)return pb-pa;
+    return Number(b.upd||b.cnt||0)-Number(a.upd||a.cnt||0);
+  });
+  if(q)list=list.filter(r=>(r.n||"").toLowerCase().includes(q.toLowerCase()));
+  let h="";
+  list.forEach(r=>{
+    let isDm=r.tp==="dm",other=isDm?(r.mem||[]).find(x=>x!==uL):null,u=other?dbU[other]:null;
+    let title=r.tp==="fav"?"⭐ Избранное / Заметки":isDm?(u?nkHtml(u.d,u.nk,isDev(u.l)):esc(r.n)):esc(r.n)+(r.tp==="ch"?" 📢":"");
+    let av=r.tp==="fav"?'<div class="av" style="background:linear-gradient(135deg,#ffd700,#ff8f00)">⭐</div>':isDm?avHtml(u):'<div class="av">'+esc((r.n||"#")[0].toUpperCase())+'</div>';
+    let isSel=selChats.includes(r.id),isPin=pinList.includes(r.id),isMute=muteList.includes(r.id),unr=Number(unrMap[r.id]||0);
+    h+='<div class="item'+(isSel?' sel':'')+'" ontouchstart="startHold(\''+r.id+'\')" ontouchend="endHold()" onmousedown="startHold(\''+r.id+'\')" onmouseup="endHold()" onclick="tapChat(\''+r.id+'\')">'+av+'<div class="imeta"><div class="iname">'+title+(isPin?' 📌':'')+(isMute?' 🔕':'')+'</div><div class="isub">'+esc(r.last||"Нет сообщений")+'</div></div>'+(unr>0?'<span class="ubadge">'+unr+'</span>':'')+'</div>';
+  });
+  box.innerHTML=h||'<div class="isub" style="text-align:center;padding:24px">Чатов пока нет. Нажмите «+ Новый»</div>';
+}
+
+window.renderContacts=function(q=""){
+  $("hdrTitle").textContent="Контакты";$("hdrRight").innerHTML='<span class="pill">'+frList.length+'</span>';
+  if(!$("conSearchInp")||!$("conCardsBox")){
+    $("mainView").innerHTML='<input id="conSearchInp" placeholder="🔍 Поиск контактов..." value="'+esc(q)+'" oninput="paintConCards(this.value)"><div id="conCardsBox"></div>';
+  }
+  paintConCards($("conSearchInp")?$("conSearchInp").value:q);
+};
+function paintConCards(q=""){
+  let box=$("conCardsBox");if(!box)return;
+  let list=frList.map(l=>dbU[l]).filter(u=>u&&!u.del_reason);
+  if(q)list=list.filter(u=>u.l.includes(q.toLowerCase())||(u.d||"").toLowerCase().includes(q.toLowerCase()));
+  box.innerHTML=list.map(u=>'<div class="item" onclick="openUserModal(\''+u.l+'\')">'+avHtml(u)+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l))+'</div><div class="isub">@'+u.l+' • #'+(u.sid||"0000")+'</div></div><button class="t" style="flex:none;padding:6px 10px" onclick="event.stopPropagation();startDM(\''+u.l+'\')">💬</button></div>').join("")||'<div class="isub" style="text-align:center;padding:24px">Контактов пока нет</div>';
+}
+let _shopTab="nk";
+window.openShop=function(tab){
+  if(tab)_shopTab=tab;
+  let me=dbU[uL]||{},own=me.own_items||[];
+  const items=[
+    {id:"nk-rain",tp:"nk",n:"Радужный",p:4500},{id:"nk-gold",tp:"nk",n:"Золотой",p:6200},{id:"nk-cyber",tp:"nk",n:"Кибер",p:8500},{id:"nk-tox",tp:"nk",n:"Токсик",p:7500},
+    {id:"wp-bg1",tp:"wp",n:"Глубокий космос",p:3000},{id:"wp-bg2",tp:"wp",n:"Изумрудный шёлк",p:4200},{id:"wp-bg4",tp:"wp",n:"Киберпанк неон",p:7000},{id:"wp-win",tp:"wp",n:"❄️ Зимняя сказка",p:9500},
+    {id:"neon",tp:"th",n:"✨ Неон",p:9500,c:"#0f0f24"},{id:"lava",tp:"th",n:"🔥 Вулканический обсидиан",p:11000,c:"#1c0d0a"},{id:"emerald",tp:"th",n:"💎 Изумрудный люкс",p:12500,c:"#0a211b"},{id:"amethyst",tp:"th",n:"🌌 Аметистовая ночь",p:14000,c:"#180e29"}
+  ];
+  let h='<h3>🛒 Магазин Tay</h3><p class="isub" style="margin-bottom:8px">Баланс: <b>'+Number(me.tay||0)+' Tay</b></p>';
+  h+='<div class="r"><button class="t'+(_shopTab==="nk"?" a":"")+'" onclick="openShop(\'nk\')">✨ Ники</button><button class="t'+(_shopTab==="wp"?" a":"")+'" onclick="openShop(\'wp\')">🖼 Обои</button><button class="t'+(_shopTab==="th"?" a":"")+'" onclick="openShop(\'th\')">🎨 Темы</button></div>';
+  items.filter(it=>it.tp===_shopTab).forEach(it=>{
+    let has=own.includes(it.id)||isDev(uL);
+    let act=(it.tp==="nk"&&me.nk===it.id)||(it.tp==="wp"&&me.wp===it.id)||(it.tp==="th"&&me.th===it.id);
+    let prev=it.tp==="nk"?'<span class="'+it.id+'">'+esc(me.d||it.n)+'</span>':it.tp==="wp"?'<div style="display:flex;align-items:center;gap:8px"><div class="'+it.id+'" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--brd)"></div><span>'+it.n+'</span></div>':'<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:8px;background:'+it.c+';border:1px solid var(--acc)"></div><span>'+it.n+'</span></div>';
+    let btn=has?'<button class="t" style="flex:none;padding:6px 10px;'+(act?'border-color:#00e676;color:#00e676':'')+'" onclick="equipItem(\''+it.tp+'\',\''+(act?'':it.id)+'\')">'+(act?'✅ Надето':'Надеть')+'</button>':'<button class="btn" style="width:auto;padding:6px 10px;font-size:12px" onclick="buyItem(\''+it.id+'\','+it.p+')">'+it.p+' Tay</button>';
+    h+='<div class="item" style="'+(act?'border:1.5px solid #00e676':'')+'"><div class="imeta"><div class="iname">'+prev+'</div></div>'+btn+'</div>';
+  });
+  h+='<button class="t" style="width:100%;margin-top:8px" onclick="closeModal(\'mainMod\')">Закрыть</button>';
+  $("modBody").innerHTML=h;openModal("mainMod");
+};
+
+const _origOpenChatInfo=window.openChatInfo;
+window.openChatInfo=function(){
+  _origOpenChatInfo();
+  if(!cur||(cur.tp!=="grp"&&cur.tp!=="ch"))return;
+  let isOwn=cur.own===uL||isDev(uL),isAdm=isOwn||(cur.typ&&cur.typ.adm&&cur.typ.adm[uL]);
+  if(isAdm){
+    let b=$("modBody"),btn=document.createElement("button");
+    btn.className="btn";btn.style.marginBottom="8px";btn.textContent="➕ Добавить участника";
+    btn.onclick=openAddMember;
+    let lbl=Array.from(b.querySelectorAll(".lbl")).find(x=>x.textContent.includes("Участники"));
+    if(lbl)b.insertBefore(btn,lbl);
+  }
+};
+
+function openAddMember(){
+  let h='<h3>➕ Добавить участника</h3><input placeholder="🔍 Ник, @логин или #ID..." oninput="paintAddMem(this.value)"><div id="addMemBox" style="max-height:240px;overflow-y:auto"></div><button class="t" style="width:100%;margin-top:8px" onclick="openChatInfo()">Назад</button>';
+  $("modBody").innerHTML=h;paintAddMem("");
+}
+function paintAddMem(q=""){
+  q=q.trim().replace(/^[@#]/,"").toLowerCase();
+  let mem=cur.mem||[],list=Object.values(dbU).filter(u=>u&&!u.del_reason&&!mem.includes(u.l)&&(!q||u.l.includes(q)||(u.d||"").toLowerCase().includes(q)||String(u.sid||"").includes(q)));
+  $("addMemBox").innerHTML=list.map(u=>'<div class="item">'+avHtml(u,"sm")+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l))+'</div><div class="isub">@'+u.l+' • #'+(u.sid||"0000")+'</div></div><button class="btn" style="width:auto;padding:6px 11px" onclick="addMemToRoom(\''+u.l+'\')">+</button></div>').join("")||'<div class="isub" style="text-align:center;padding:14px">Нет доступных пользователей</div>';
+}
+async function addMemToRoom(lg){
+  let mem=(cur.mem||[]).concat([lg]);cur.mem=mem;
+  await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{mem,cnt:mem.length});
+  toast("✅ Участник добавлен");openAddMember();
+}
+
+const _origOpenMemPerms=window.openMemberPerms;
+window.openMemberPerms=function(lg){
+  _origOpenMemPerms(lg);
+  let b=$("modBody"),delBtn=document.createElement("button");
+  delBtn.className="t";delBtn.style.cssText="width:100%;margin-top:6px;color:#ff5252;border-color:#ff5252";
+  delBtn.textContent="🚪 Исключить из группы";
+  delBtn.onclick=async()=>{
+    let mem=(cur.mem||[]).filter(x=>x!==lg);cur.mem=mem;
+    await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{mem,cnt:mem.length});
+    toast("Участник исключён");openChatInfo();
+  };
+  b.appendChild(delBtn);
+};
