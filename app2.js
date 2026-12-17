@@ -469,3 +469,234 @@ window.syncAll=async function(){
   let rb=String(dev.bio||"");
   if(rb.startsWith("RELOAD_")&&rb!==localStorage.getItem("tm_last_rl")){localStorage.setItem("tm_last_rl",rb);triggerSmoothReload();}
 };
+// === ФИНАЛЬНОЕ ОБНОВЛЕНИЕ: УВЕДОМЛЕНИЯ, ПРАВА ГРУПП, АДМИНЫ И УДАЛЕНИЕ ===
+let _lastNotifId=localStorage.getItem("tm_lnid")||"",_hideChats=JSON.parse(localStorage.getItem("tm_hchat")||"[]"),_hideMsgs=JSON.parse(localStorage.getItem("tm_hmsg")||"[]");
+
+function showBanBanner(rsn,until=0){
+  let b=$("banAuthBox");if(!b){b=document.createElement("div");b.id="banAuthBox";b.style.cssText="background:rgba(255,82,82,.15);border:1.5px solid #ff5252;color:#ff8a80;padding:12px;border-radius:14px;margin-bottom:12px;text-align:left;font-size:13px";let a=$("authScr");if(a)a.insertBefore(b,a.children[3]);}
+  b.innerHTML=until!==null?'<b>❄️ Ваш аккаунт заморожен</b><br>Причина: <b>'+esc(rsn||"Нарушение правил")+'</b>'+(until>0?'<br>До: '+new Date(until).toLocaleString("ru-RU"):' (Навсегда)'):'<b>👻 Ваш аккаунт был удалён</b><br>Причина: <b>'+esc(rsn||"Нарушение правил")+'</b>';
+}
+window.addEventListener("load",()=>{let saved=localStorage.getItem("tm_del_info");if(saved){try{let d=JSON.parse(saved);showBanBanner(d.r,d.u);}catch(e){}}});
+
+const _origDoAuth=window.doAuth;
+window.doAuth=async function(){
+  let l=$("aLog").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"");
+  if(authMode===0&&l){
+    let ex=await sb("app_users?l=eq."+encodeURIComponent(l));
+    if(ex&&ex[0]){
+      if(ex[0].del_reason){showBanBanner(ex[0].del_reason,null);return;}
+      if(ex[0].ban&&(ex[0].ban_until===0||ex[0].ban_until>srvNow())){showBanBanner("Заморозка администратором",ex[0].ban_until);return;}
+    }
+  }
+  await _origDoAuth();
+};
+
+const _origSync2=window.syncAll;
+window.syncAll=async function(){
+  let prevLast={};rms.forEach(r=>prevLast[r.id]=r.last+"_"+r.lw);
+  if(uL){
+    let chk=await sb("app_users?l=eq."+encodeURIComponent(uL)+"&select=l,del_reason,ban,ban_until");
+    if(Array.isArray(chk)&&chk[0]){
+      if(chk[0].del_reason){localStorage.clear();localStorage.setItem("tm_del_info",JSON.stringify({r:chk[0].del_reason,u:null}));location.reload();return;}
+      if(chk[0].ban&&(chk[0].ban_until===0||chk[0].ban_until>srvNow())){localStorage.clear();localStorage.setItem("tm_del_info",JSON.stringify({r:"Заморозка аккаунта",u:chk[0].ban_until}));location.reload();return;}
+    }
+  }
+  await _origSync2();
+  rms=rms.filter(r=>!_hideChats.includes(r.id));
+  rms.forEach(r=>{
+    let key=r.last+"_"+r.lw;
+    if(prevLast[r.id]&&prevLast[r.id]!==key&&r.lw!==uL&&(!cur||cur.id!==r.id)){
+      unrMap[r.id]=(unrMap[r.id]||0)+1;localStorage.setItem("tm_unr",JSON.stringify(unrMap));
+      if(!muteList.includes(r.id))fireSysNotif(r);
+    }
+  });
+  let tot=Object.values(unrMap).reduce((a,b)=>a+b,0),nb=$("navUnr");
+  if(nb){nb.style.display=tot>0?"inline-block":"none";nb.textContent=tot;}
+  if(curTab===0&&!cur&&!selChats.length)renderChats();
+};
+
+async function fireSysNotif(r){
+  let u=r.tp==="dm"?dbU[r.lw]:null,title=r.tp==="dm"?(u?u.d:r.lw):r.n,txt=r.last||"Новое сообщение";
+  toast("💬 "+title+": "+txt);
+  try{
+    let LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+    if(LN){
+      await LN.requestPermissions();
+      await LN.registerActionTypes({types:[{id:"MSG_ACT",actions:[{id:"read",title:"✅ Прочитано"},{id:"reply",title:"↩️ Ответить",input:true,inputPlaceholder:"Ваш ответ..."}]}]});
+      await LN.schedule({notifications:[{id:Math.floor(Math.random()*90000)+1000,title,body:txt,actionTypeId:"MSG_ACT",extra:{rid:r.id}}]});
+    }else if("Notification" in window){
+      if(Notification.permission==="default")await Notification.requestPermission();
+      if(Notification.permission==="granted")new Notification(title,{body:txt});
+    }
+  }catch(e){}
+}
+const _origRenderChats=window.renderChats;
+window.renderChats=function(q=""){
+  if(curTab!==0)return;
+  if(selChats.length){
+    $("hdrTitle").innerHTML='<span onclick="selChats=[];renderChats()" style="cursor:pointer">← '+selChats.length+'</span>';
+    $("hdrRight").innerHTML='<button class="t" style="padding:5px 9px" onclick="bulkPin()">📌</button><button class="t" style="padding:5px 9px;color:#ff8a80" onclick="bulkDel()">🗑</button>';
+  }else{
+    setNet(netState);
+    let mini=typeof miniStoryHtml==="function"?miniStoryHtml():"";
+    $("hdrRight").innerHTML=mini+'<button class="btn" style="width:auto;padding:6px 11px;font-size:12px" onclick="openNewChat()">+ Новый</button>';
+  }
+  let list=rms.filter(r=>!_hideChats.includes(r.id)).slice().sort((a,b)=>{
+    let pa=pinList.includes(a.id)?1:0,pb=pinList.includes(b.id)?1:0;
+    if(pa!==pb)return pb-pa;
+    return Number(b.upd||b.cnt||0)-Number(a.upd||a.cnt||0);
+  });
+  if(q)list=list.filter(r=>(r.n||"").toLowerCase().includes(q.toLowerCase()));
+  let h='<input placeholder="🔍 Поиск чатов и людей..." value="'+esc(q)+'" oninput="renderChats(this.value)">';
+  list.forEach(r=>{
+    let isDm=r.tp==="dm",other=isDm?(r.mem||[]).find(x=>x!==uL):null,u=other?dbU[other]:null;
+    let title=r.tp==="fav"?"⭐ Избранное / Заметки":isDm?(u?nkHtml(u.d,u.nk,isDev(u.l)):esc(r.n)):esc(r.n)+(r.tp==="ch"?" 📢":"");
+    let av=r.tp==="fav"?'<div class="av" style="background:linear-gradient(135deg,#ffd700,#ff8f00)">⭐</div>':isDm?avHtml(u):'<div class="av">'+esc((r.n||"#")[0].toUpperCase())+'</div>';
+    let isSel=selChats.includes(r.id),isPin=pinList.includes(r.id),isMute=muteList.includes(r.id),unr=Number(unrMap[r.id]||0);
+    h+='<div class="item'+(isSel?' sel':'')+'" ontouchstart="startHold(\''+r.id+'\')" ontouchend="endHold()" onmousedown="startHold(\''+r.id+'\')" onmouseup="endHold()" onclick="tapChat(\''+r.id+'\')">'+av+'<div class="imeta"><div class="iname">'+title+(isPin?' 📌':'')+(isMute?' 🔕':'')+'</div><div class="isub">'+esc(r.last||"Нет сообщений")+'</div></div>'+(unr>0?'<span class="ubadge">'+unr+'</span>':'')+'</div>';
+  });
+  if(!list.length)h+='<div class="isub" style="text-align:center;padding:24px">Чатов пока нет. Нажмите «+ Новый»</div>';
+  $("mainView").innerHTML=h;
+};
+
+const _origOpenChat2=window.openChat;
+window.openChat=async function(r){
+  if(unrMap[r.id]){delete unrMap[r.id];localStorage.setItem("tm_unr",JSON.stringify(unrMap));}
+  let tot=Object.values(unrMap).reduce((a,b)=>a+b,0),nb=$("navUnr");if(nb){nb.style.display=tot>0?"inline-block":"none";nb.textContent=tot;}
+  await _origOpenChat2(r);
+  if(typeof applyGrpRights==="function")applyGrpRights();
+};
+
+const _origSendMsg=window.sendMsg;
+window.sendMsg=async function(extraImg=null,extraTxt=null){
+  if(!cur)return;
+  if(typeof canSendInGrp==="function"&&!canSendInGrp(extraImg,extraTxt))return;
+  let newCnt=Number(cur.cnt||0)+1;cur.cnt=newCnt;cur.upd=srvNow();
+  await _origSendMsg(extraImg,extraTxt);
+  await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{cnt:newCnt,upd:cur.upd});
+};
+
+window.delMsg=function(id){
+  let isAdm=cur&&cur.tp==="grp"&&(cur.own===uL||isDev(uL)||(cur.typ&&cur.typ.adm&&cur.typ.adm[uL]));
+  let canAll=cur&&(cur.tp!=="grp"||isAdm);
+  let h='<h3>Удалить сообщение?</h3><button class="t" style="width:100%;margin-bottom:6px" onclick="_hideMsgs.push(\''+id+'\');localStorage.setItem(\'tm_hmsg\',JSON.stringify(_hideMsgs));closeModal(\'mainMod\');loadMsgs()">🗑 Удалить только у меня</button>';
+  if(canAll)h+='<button class="t" style="width:100%;margin-bottom:6px;color:#ff8a80;border-color:#ff5252" onclick="closeModal(\'mainMod\');sb(\'app_messages?id=eq.'+encodeURIComponent(id)+'\',\'DELETE\').then(()=>loadMsgs())">💥 Удалить у всех</button>';
+  h+='<button class="t" style="width:100%" onclick="closeModal(\'mainMod\')">Отмена</button>';
+  $("modBody").innerHTML=h;openModal("mainMod");
+};
+
+window.delCurChat=function(){
+  if(!cur)return;let id=cur.id,tp=cur.tp,own=cur.own,mem=cur.mem||[];
+  let h='<h3>Удалить чат?</h3><button class="t" style="width:100%;margin-bottom:6px" onclick="_hideChats.push(\''+id+'\');localStorage.setItem(\'tm_hchat\',JSON.stringify(_hideChats));closeModal(\'mainMod\');closeChat()">🗑 Удалить только у меня</button>';
+  if(tp==="dm"||own===uL)h+='<button class="t" style="width:100%;margin-bottom:6px;color:#ff8a80;border-color:#ff5252" onclick="closeModal(\'mainMod\');closeChat();sb(\'app_rooms?id=eq.'+encodeURIComponent(id)+'\',\'DELETE\').then(()=>syncAll())">💥 Удалить у всех</button>';
+  else h+='<button class="t" style="width:100%;margin-bottom:6px;color:#ff8a80" onclick="closeModal(\'mainMod\');closeChat();sb(\'app_rooms?id=eq.'+encodeURIComponent(id)+'\',\'PATCH\',{mem:'+JSON.stringify(mem.filter(x=>x!==uL))+'}).then(()=>syncAll())">🚪 Выйти из группы</button>';
+  h+='<button class="t" style="width:100%" onclick="closeModal(\'mainMod\')">Отмена</button>';
+  $("modBody").innerHTML=h;openModal("mainMod");
+};
+const _origLoadMsgs2=window.loadMsgs;
+window.loadMsgs=async function(sc=0){
+  await _origLoadMsgs2(sc);
+  _hideMsgs.forEach(id=>{let el=$("msg_"+id);if(el)el.remove();});
+  if(cur&&cur.tp==="grp"&&cur.typ&&cur.typ.adm){
+    msgs.forEach(m=>{
+      let role=cur.typ.adm[m.lg];if(!role||m.lg===uL)return;
+      let el=$("msg_"+m.id);if(!el)return;
+      let nm=el.querySelector(".msg>div:first-child");
+      if(nm&&!nm.dataset.rOk){nm.dataset.rOk="1";nm.innerHTML+=' <span style="background:rgba(0,229,255,.18);color:var(--acc);font-size:10px;padding:1px 5px;border-radius:5px">'+esc(role)+'</span>';}
+    });
+  }
+};
+
+window.openNewChat=function(){
+  let h='<h3 style="margin-bottom:8px">Новый чат</h3><div class="r"><button class="t a" id="nc0" onclick="ncTab(0)">ЛС</button><button class="t" id="nc1" onclick="ncTab(1)">Группа</button><button class="t" id="nc2" onclick="ncTab(2)">Канал</button></div>';
+  h+='<div id="ncB0"><input placeholder="🔍 Ник, @логин или #ID..." oninput="searchNewU(this.value)"><div id="ncList" style="max-height:220px;overflow-y:auto"></div></div>';
+  h+='<div id="ncB1" style="display:none"><input id="gName" placeholder="Название группы"><textarea id="gDesc" rows="2" placeholder="Описание группы (необязательно)"></textarea><button class="btn" onclick="createGrpFull()">Создать группу</button></div>';
+  h+='<div id="ncB2" style="display:none"><input id="cNameIn" placeholder="Название канала"><button class="btn" onclick="createRoom(\'ch\')">Создать канал</button></div>';
+  h+='<button class="t" style="width:100%;margin-top:8px" onclick="closeModal(\'mainMod\')">Закрыть</button>';
+  $("modBody").innerHTML=h;openModal("mainMod");searchNewU("");
+};
+async function createGrpFull(){
+  let n=$("gName").value.trim(),desc=($("gDesc")?.value||"").trim();if(!n)return toast("Введите название");
+  let r={id:"grp_"+srvNow(),tp:"grp",pub:0,own:uL,mem:[uL],n,cnt:1,last:"Группа создана",lw:uL,typ:{desc,slow:0,canWrite:true,adm:{},perms:{}}};
+  await sb("app_rooms","POST",r);rms.unshift(r);closeModal("mainMod");openChat(r);
+}
+
+window.openChatInfo=function(){
+  if(!cur||cur.tp==="fav")return;
+  if(cur.tp==="dm"){let lg=(cur.mem||[]).find(x=>x!==uL);if(lg)openUserModal(lg);return;}
+  let t=cur.typ||{},isOwn=cur.own===uL||isDev(uL),isAdm=isOwn||(t.adm&&t.adm[uL]);
+  let h='<h3>'+esc(cur.n)+'</h3><p class="isub" style="margin:4px 0">'+(t.desc?esc(t.desc):'Нет описания')+'</p>';
+  if(isAdm&&cur.tp==="grp"){
+    h+='<div class="box"><div class="lbl" style="margin-top:0">⚙️ Настройки группы</div><input id="gEdDesc" placeholder="Описание группы" value="'+esc(t.desc||"")+'"><div class="lbl">Медленный режим (Slow Mode)</div><select id="gSlowSel">'+[[0,"Выкл"],[5,"5 сек"],[15,"15 сек"],[30,"30 сек"],[60,"1 мин"],[300,"5 мин"]].map(x=>'<option value="'+x[0]+'"'+(Number(t.slow||0)===x[0]?' selected':'')+'>'+x[1]+'</option>').join("")+'</select><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px"><input id="gCanW" type="checkbox" style="width:auto;margin:0"'+(t.canWrite!==false?' checked':'')+'> Разрешить участникам писать</label><button class="btn" onclick="saveGrpCfg()">Сохранить настройки</button></div>';
+  }
+  h+='<div class="lbl">Участники ('+(cur.mem||[]).length+')</div>';
+  (cur.mem||[]).forEach(l=>{
+    let u=dbU[l]||{d:l},role=l===cur.own?"Владелец":(t.adm&&t.adm[l])||"";
+    h+='<div class="item" onclick="'+(isOwn&&l!==uL?'openMemberPerms(\''+l+'\')':'openUserModal(\''+l+'\')')+'">'+avHtml(u,"sm")+'<div class="imeta"><div class="iname">'+nkHtml(u.d,u.nk,isDev(u.l))+(role?' <span class="pill" style="padding:1px 6px;font-size:10px">'+esc(role)+'</span>':'')+'</div><div class="isub">@'+l+'</div></div></div>';
+  });
+  h+='<button class="t" style="width:100%;margin-top:8px" onclick="closeModal(\'mainMod\')">Закрыть</button>';
+  $("modBody").innerHTML=h;openModal("mainMod");
+};
+async function saveGrpCfg(){
+  let t=Object.assign({},cur.typ||{});t.desc=$("gEdDesc").value.trim();t.slow=Number($("gSlowSel").value||0);t.canWrite=$("gCanW").checked;cur.typ=t;
+  await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{typ:t});toast("✅ Настройки сохранены");openChatInfo();
+}
+function openMemberPerms(lg){
+  let u=dbU[lg]||{d:lg},t=cur.typ||{},adm=(t.adm&&t.adm[lg])||"",p=(t.perms&&t.perms[lg])||{msg:true,med:true,stk:true};
+  let h='<h3>⚙️ Права: '+esc(u.d)+'</h3><div class="lbl">Должность админа (оставьте пустым, чтобы снять)</div><input id="mpRole" placeholder="Напр: Модератор" value="'+esc(adm)+'">';
+  h+='<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px"><input id="mpMsg" type="checkbox" style="width:auto;margin:0"'+(p.msg!==false?' checked':'')+'> 💬 Отправка сообщений</label>';
+  h+='<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px"><input id="mpMed" type="checkbox" style="width:auto;margin:0"'+(p.med!==false?' checked':'')+'> 🖼 Фото и видео</label>';
+  h+='<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px"><input id="mpStk" type="checkbox" style="width:auto;margin:0"'+(p.stk!==false?' checked':'')+'> 🎨 Стикеры и голосовые</label>';
+  h+='<button class="btn" style="margin-bottom:6px" onclick="saveMemberPerms(\''+lg+'\')">Сохранить</button><button class="t" style="width:100%" onclick="openChatInfo()">Назад</button>';
+  $("modBody").innerHTML=h;
+}
+async function saveMemberPerms(lg){
+  let t=Object.assign({adm:{},perms:{}},cur.typ||{});t.adm=Object.assign({},t.adm);t.perms=Object.assign({},t.perms);
+  let r=$("mpRole").value.trim();if(r)t.adm[lg]=r;else delete t.adm[lg];
+  t.perms[lg]={msg:$("mpMsg").checked,med:$("mpMed").checked,stk:$("mpStk").checked};cur.typ=t;
+  await sb("app_rooms?id=eq."+encodeURIComponent(cur.id),"PATCH",{typ:t});toast("✅ Права обновлены");openChatInfo();
+}
+
+function applyGrpRights(){
+  if(!cur||cur.tp!=="grp")return;
+  let t=cur.typ||{},isAdm=cur.own===uL||isDev(uL)||(t.adm&&t.adm[uL]);
+  if(isAdm)return;
+  let p=(t.perms&&t.perms[uL])||{msg:true,med:true,stk:true};
+  if(t.canWrite===false||p.msg===false){$("inBar").style.display="none";$("blkBar").style.display="block";$("blkBar").textContent="🚫 Администратор ограничил отправку сообщений";return;}
+  let lbl=$("inBar").querySelector("label");if(lbl)lbl.style.display=p.med===false?"none":"inline-flex";
+  let btns=$("inBar").querySelectorAll("button.t");if(btns[0])btns[0].style.display=p.stk===false?"none":"inline-flex";if($("micBtn"))$("micBtn").style.display=p.stk===false?"none":"inline-flex";
+}
+let _lastGrpSend={};
+function canSendInGrp(img,txt){
+  if(!cur||cur.tp!=="grp")return true;
+  let t=cur.typ||{},isAdm=cur.own===uL||isDev(uL)||(t.adm&&t.adm[uL]);if(isAdm)return true;
+  let p=(t.perms&&t.perms[uL])||{msg:true,med:true,stk:true};
+  if(t.canWrite===false||p.msg===false){toast("🚫 Отправка сообщений запрещена");return false;}
+  if(img&&!String(img).startsWith("data:audio")&&p.med===false){toast("🚫 Фото и видео запрещены");return false;}
+  if((STK[txt]||(img&&String(img).startsWith("data:audio")))&&p.stk===false){toast("🚫 Стикеры и голосовые запрещены");return false;}
+  let slow=Number(t.slow||0);
+  if(slow>0){let left=Math.ceil(((_lastGrpSend[cur.id]||0)+slow*1000-srvNow())/1000);if(left>0){toast("⏱ Медленный режим: подождите "+left+" сек.");return false;}_lastGrpSend[cur.id]=srvNow();}
+  return true;
+}
+
+window.renderProfile=function(){
+  let me=dbU[uL]||{};
+  $("hdrTitle").textContent="Профиль";$("hdrRight").innerHTML='<span class="pill">#'+(me.sid||"0000")+'</span>';
+  let h='<div style="text-align:center">'+avHtml(me,"lg")+'<label class="t" style="display:inline-block;padding:6px 14px;margin-bottom:10px;cursor:pointer">📷 Сменить фото<input type="file" accept="image/*" style="display:none" onchange="pickMyAv(this)"></label></div>';
+  h+='<div class="box" style="display:flex;justify-content:space-between;align-items:center" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'@\'+uL);toast(\'Логин скопирован\')"><div><div class="isub">Ваш юзернейм и ID</div><b>@'+esc(uL)+' • #'+(me.sid||"0000")+'</b></div><span class="pill">Копировать</span></div>';
+  h+='<div class="lbl">Никнейм</div><input id="pNick" value="'+esc(me.d||"")+'">';
+  h+='<div class="lbl">О себе</div><textarea id="pBio" rows="2">'+esc(me.bio||"")+'</textarea>';
+  h+='<button class="btn" style="margin-bottom:8px" onclick="saveProf()">💾 Сохранить профиль</button>';
+  h+='<button class="t" style="width:100%;margin-bottom:8px" onclick="localStorage.clear();location.reload()">🚪 Выйти из аккаунта</button>';
+  h+='<button class="t" style="width:100%;color:#ff5252;border-color:#ff5252" onclick="askDelMyAcc()">🗑 Удалить аккаунт</button>';
+  $("mainView").innerHTML=h;
+};
+function askDelMyAcc(){
+  $("modBody").innerHTML='<h3 style="color:#ff5252;margin-bottom:8px">⚠️ Удаление аккаунта</h3><p style="font-size:13px;line-height:1.4;margin-bottom:12px">Внимание! Все ваши сообщения, чаты и валюта <b>Tay</b> будут удалены безвозвратно. Восстановить аккаунт будет невозможно.</p><button class="btn" style="background:#ff5252;color:#fff;margin-bottom:6px" onclick="confirmDelMyAcc()">Да, удалить навсегда</button><button class="t" style="width:100%" onclick="closeModal(\'mainMod\')">Отмена</button>';
+  openModal("mainMod");
+}
+async function confirmDelMyAcc(){
+  closeModal("mainMod");
+  await sb("app_users?l=eq."+encodeURIComponent(uL),"PATCH",{d:"👻 Удалённый аккаунт",del_reason:"Удалён пользователем",p:"DEL_"+srvNow(),av:"",bio:"",ban:true,ban_until:0});
+  localStorage.clear();location.reload();
+}
